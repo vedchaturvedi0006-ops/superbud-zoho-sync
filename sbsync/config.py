@@ -84,4 +84,11 @@ QUIET_OUTPUT = lambda: flag("QUIET_OUTPUT", os.environ.get("GITHUB_ACTIONS") == 
 # UTC hour of the daily "full pass" (license matching + creating new Dispensaries).
 # Other runs only update records that are already linked, which keeps them fast.
 FULL_PASS_HOUR_UTC = lambda: int(get("FULL_PASS_HOUR_UTC", "21"))  # 21:00 UTC = 02:30 IST
+MI_DEFAULT_OWNER_EMAIL = lambda: get("MI_DEFAULT_OWNER_EMAIL", "calebc@jbrrothers.com")
 FORCE_FULL_PASS = lambda: flag("FORCE_FULL_PASS", False)
+
+# --- New Jersey wholesale (Dutchie -> Zoho CRM) -------------------------------
+NJ_OWNER_EMAIL = lambda: get("NJ_OWNER_EMAIL", "kahanm@jbrrothers.com")   # owner of every NJ record
+NJ_LOOKBACK_DAYS = lambda: int(get("NJ_LOOKBACK_DAYS", "3"))   # orders re-checked each run (voids, edits)
+NJ_EVERY_MINUTES = lambda: int(get("NJ_EVERY_MINUTES", "10"))  # NJ pass inside the frequent sync run
+NJ_BACKFILL_FROM = lambda: get("NJ_BACKFILL_FROM")             # e.g. 2024-01-01: one-off history import
