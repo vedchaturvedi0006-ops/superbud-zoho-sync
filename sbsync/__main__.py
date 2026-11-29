@@ -8,6 +8,9 @@
   python -m sbsync dutchie-check       test the Dutchie store keys (reads only)
   python -m sbsync retail              Dutchie sales -> Zoho "Retail Sales Stats" (this month)
   python -m sbsync retail --backfill   same, for all history Dutchie has
+  python -m sbsync nj                  New Jersey Dutchie wholesale -> Zoho CRM (dry run unless LIVE)
+  python -m sbsync nj --live --when-due  live, but only every NJ_EVERY_MINUTES (for the frequent run)
+  python -m sbsync nj --from=2024-01-01  also import older orders from that date
 """
 import datetime as dt
 import json
@@ -282,6 +285,44 @@ def cmd_schema(type_name):
     print(json.dumps(Superbud().type_fields(type_name), indent=2))
 
 
+def cmd_nj(live_flag, when_due=False, from_date=None):
+    from .dutchie import wholesale_stores
+    from .nj import NJSync
+    from .zoho import Zoho
+    now = dt.datetime.now(dt.timezone.utc)
+    every = max(1, config.NJ_EVERY_MINUTES())
+    if when_due and not from_date and (now.hour * 60 + now.minute) % every >= 5:
+        print("New Jersey: not due this run.")
+        return 0
+    stores = wholesale_stores()
+    if not stores:
+        print("New Jersey: DUTCHIE_KEY_NJ is not set - skipped.")
+        return 0
+    live = live_flag or config.LIVE()
+    since = None
+    from_date = from_date or config.NJ_BACKFILL_FROM()
+    if from_date:
+        since = dt.datetime.fromisoformat(from_date).replace(tzinfo=dt.timezone.utc)
+    code = 0
+    for _, label, client in stores:
+        try:
+            zoho = Zoho(live=live)
+            report = NJSync(zoho, client, live=live, since=since).run()
+            text = report.render(live).replace("SUPERBUD -> ZOHO SYNC", "DUTCHIE NJ -> ZOHO SYNC")
+            if not live:
+                text += "\n\nWOULD WRITE TO ZOHO:\n" + json.dumps(zoho.writes, indent=2, default=str)
+            _log(text, "nj-live" if live else "nj-dryrun")
+            print(report.render(live, details=not config.QUIET_OUTPUT())
+                  .replace("SUPERBUD -> ZOHO SYNC", f"DUTCHIE NJ ({label}) -> ZOHO SYNC"))
+            if any(k.endswith(": error") for k in report.counts):
+                code = 1
+        except Exception as exc:
+            _log(traceback.format_exc(), "nj-crash")
+            print(f"New Jersey sync crashed ({_safe_code(exc)}).")
+            code = 1
+    return code
+
+
 def main(argv):
     if not argv:
         print(__doc__)
@@ -297,6 +338,9 @@ def main(argv):
         return cmd_schema(rest[0]) or 0
     if cmd == "dutchie-check":
         return cmd_dutchie_check()
+    if cmd == "nj":
+        frm = next((a.split("=", 1)[1] for a in rest if a.startswith("--from=") and a.split("=", 1)[1]), None)
+        return cmd_nj("--live" in rest, "--when-due" in rest, frm)
     if cmd == "retail":
         only = next((a.split("=", 1)[1] for a in rest if a.startswith("--stores=")), "")
         return cmd_retail("--backfill" in rest, {c.strip() for c in only.split(",") if c.strip()} or None)
