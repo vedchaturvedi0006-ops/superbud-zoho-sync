@@ -168,6 +168,20 @@ class Sync:
         uid = self.users_by_email.get(email)
         return {"id": uid} if uid else None
 
+    def default_owner(self):
+        """Owner for new Michigan records when Superbud names no Zoho user (Caleb by default),
+        so the Michigan sales user can see them. Existing records keep their owner."""
+        uid = self.users_by_email.get((config.MI_DEFAULT_OWNER_EMAIL() or "").lower())
+        return {"id": uid} if uid else None
+
+    def _own_new(self, record):
+        record.setdefault("Market_State", "Michigan")
+        if "Owner" not in record:
+            owner = self.default_owner()
+            if owner:
+                record["Owner"] = owner
+        return record
+
     @staticmethod
     def _billing_backfill(acc, store_address):
         """Superbud has no separate billing address for this store. Keep what Zoho has,
@@ -268,7 +282,7 @@ class Sync:
                     owner = self.owner(loc.get("assignedSalesRep"))
                     if owner:
                         record["Owner"] = owner
-                    creates.append((loc, record))
+                    creates.append((loc, self._own_new(record)))
                     continue
 
             # Existing Dispensary: Zoho name and license stay as they are. Superbud is the
@@ -399,7 +413,7 @@ class Sync:
                     desc = " | ".join(x for x in (opt.get("name"), prod.get("description")) if x)
                     if desc:
                         record["Description"] = desc[:2000]
-                    creates.append((opt, record))
+                    creates.append((opt, self._own_new(record)))
                     continue
                 if not zp.get("Description"):
                     desc = " | ".join(x for x in (opt.get("name"), prod.get("description")) if x)
@@ -522,7 +536,7 @@ class Sync:
         if contact is None:
             record = dict(wanted, Account_Name={"id": account["id"]})
             record.setdefault("Last_Name", buyer.get("lastName") or buyer.get("firstName") or email or "Unknown")
-            new_id = first_id(self.z.create("Contacts", [record]))
+            new_id = first_id(self.z.create("Contacts", [self._own_new(record)]))
             if not new_id:
                 self.report.add("Contact", "error", name)
                 return None
@@ -591,7 +605,7 @@ class Sync:
                           for d in self.deal_by_order.values())
             wanted["Type"] = "Existing Business" if earlier else "New Business"
             record = dict(wanted, Deal_Products=self._deal_products(order))
-            new_id = first_id(self.z.create("Deals", [record]))
+            new_id = first_id(self.z.create("Deals", [self._own_new(record)]))
             if not new_id:
                 self.report.add("Deal", "error", label)
                 return None
@@ -762,7 +776,7 @@ class Sync:
             return
         record["Ordered_Items"] = items
         if so is None:
-            new_id = first_id(self.z.create("Sales_Orders", [record]))
+            new_id = first_id(self.z.create("Sales_Orders", [self._own_new(record)]))
             if new_id:
                 record["id"] = new_id
                 self.so_by_order[order["id"]] = record
