@@ -22,7 +22,7 @@ from .zoho import first_id
 STATE = "New Jersey"
 SOURCE = "Dutchie NJ"
 DEAL_HEADER = ("Stage", "Amount", "Closing_Date", "Account_Name", "Deal_Name", "Dutchie_Invoice_Number",
-               "Dutchie_Sold_By", "Description", "Market_State", "Sync_Source")
+               "Dutchie_Sold_By", "Market_State", "Sync_Source")  # Deal Description is not kept by this layout
 SO_HEADER = ("Status", "Subject", "Purchase_Order", "Account_Name", "Deal_Name", "Dutchie_Invoice_Number",
              "Dutchie_Sold_By", "Description", "Market_State", "Sync_Source")
 
@@ -107,6 +107,16 @@ class NJSync:
         results = list(results)
         for i, res in zip(retry, again):
             results[i] = res
+        # same name and SKU taken too: use the Dutchie id, which is unique
+        last = [i for i in retry if results[i].get("code") == "DUPLICATE_DATA"]
+        for i in last:
+            rec = items[i][1]
+            tag = f"ID {rec.get('Dutchie_Product_ID')}"
+            base = rec["Product_Name"].rpartition(" (")[0] or rec["Product_Name"]
+            rec["Product_Name"] = f"{base[:120 - len(tag) - 3]} ({tag})"
+        if last:
+            for i, res in zip(last, self.z.create("Products", [items[i][1] for i in last])):
+                results[i] = res
         return results
 
     # -- customers ----------------------------------------------------------------
@@ -192,8 +202,11 @@ class NJSync:
             "Unit_Price": round(num(g(p, "price", "unitPrice", "recPrice", "medPrice")), 2) or None,
             "Qty_in_Stock": max(0, round(stock, 2)) if stock is not None else None,
             "Brand": _s(g(p, "brandName", "brand")),
-            "Product_Active": bool(g(p, "isActive", default=True)),
-            "Description": " | ".join(bits)[:2000] or None,
+            # Zoho refuses inactive products on Sales Orders, so they stay active in Zoho and the
+            # Dutchie status is shown in the description instead
+            "Product_Active": True,
+            "Description": " | ".join(bits + ([] if g(p, "isActive", default=True) else ["Inactive in Dutchie"]))[:2000]
+            or None,
         }
         return {k: v for k, v in rec.items() if v is not None}
 
@@ -236,7 +249,7 @@ class NJSync:
         if not pid:
             return None
         if pid not in self.prod_by_pid:
-            rec = self._new({"Dutchie_Product_ID": pid, "Product_Active": False,
+            rec = self._new({"Dutchie_Product_ID": pid, "Product_Active": True, "Description": "Inactive in Dutchie",
                              "Product_Name": (_s(g(item, "productName")) or f"Dutchie product {pid}")[:120],
                              "Product_Code": _s(g(item, "sku"))})
             rec = {k: v for k, v in rec.items() if v is not None}
