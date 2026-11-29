@@ -44,3 +44,14 @@ jobs:
           FORCE_FULL_PASS: ${{ inputs.full_pass && 'true' || 'false' }}
           QUIET_OUTPUT: "true"       # public logs: counts only, no names or emails
         run: python -m sbsync run
+      - name: New Jersey (Dutchie) sync - every 10 minutes
+        if: always()
+        env:
+          ZOHO_CLIENT_ID: ${{ secrets.ZOHO_CLIENT_ID }}
+          ZOHO_CLIENT_SECRET: ${{ secrets.ZOHO_CLIENT_SECRET }}
+          ZOHO_REFRESH_TOKEN: ${{ secrets.ZOHO_REFRESH_TOKEN }}
+          DUTCHIE_KEY_NJ: ${{ secrets.DUTCHIE_KEY_NJ }}
+          LIVE: ${{ vars.LIVE || 'false' }}
+          NJ_EVERY_MINUTES: "10"
+          QUIET_OUTPUT: "true"
+        run: python -m sbsync nj --when-due
