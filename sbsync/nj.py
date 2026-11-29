@@ -81,6 +81,8 @@ class NJSync:
             if not items:
                 continue
             results = call(module, [r for _, r in items])
+            if module == "Products" and outcome == "created":
+                results = self._retry_duplicate_names(items, results)
             for (key, rec), res in zip(items, results):
                 if res.get("status") in ("success", "dry_run"):
                     self.report.add(kind, outcome, label_of(rec))
@@ -89,6 +91,23 @@ class NJSync:
                 else:
                     self.report.add(kind, "error", label_of(rec), code=safe_code(res))
         return new_ids
+
+    def _retry_duplicate_names(self, items, results):
+        """Zoho allows each product name only once. A New Jersey product whose name is already
+        taken gets its SKU (or Dutchie id) added in brackets and is created again."""
+        retry = [i for i, res in enumerate(results)
+                 if res.get("code") == "DUPLICATE_DATA" and (res.get("details") or {}).get("api_name") == "Product_Name"]
+        if not retry:
+            return results
+        for i in retry:
+            rec = items[i][1]
+            tag = rec.get("Product_Code") or f"ID {rec.get('Dutchie_Product_ID')}"
+            rec["Product_Name"] = f"{rec['Product_Name'][:120 - len(tag) - 3]} ({tag})"
+        again = self.z.create("Products", [items[i][1] for i in retry])
+        results = list(results)
+        for i, res in zip(retry, again):
+            results[i] = res
+        return results
 
     # -- customers ----------------------------------------------------------------
     def sync_customers(self):
@@ -197,11 +216,15 @@ class NJSync:
             if zp is None:
                 creates.append((pid, self._new(dict(wanted, Dutchie_Product_ID=pid))))
                 continue
+            have = zp.get("Product_Name") or ""
+            if have != wanted["Product_Name"] and have.endswith(")") and \
+                    have.startswith(wanted["Product_Name"][:max(1, len(have) - len(have.rpartition(" (")[2]) - 2)]):
+                wanted.pop("Product_Name")  # name was made unique with its SKU; keep it
             diff = _changed(zp, wanted)
             if diff:
                 updates.append((pid, dict(diff, id=zp["id"])))
             else:
-                self.report.add("Product", "unchanged", zp.get("Product_Name") or pid)
+                self.report.add("Product", "unchanged", have or pid)
         new = self._write("Product", "Products", creates, updates, lambda r: r.get("Product_Name") or r.get("id"))
         for pid, rec in creates:
             if new.get(pid):
@@ -349,11 +372,12 @@ class NJSync:
         rec = self._new(dict(so_wanted, Dutchie_Transaction_ID=tid, Ordered_Items=lines))
         if con and con.get("id"):
             rec["Contact_Name"] = {"id": con["id"]}
-        if first_id(self.z.create("Sales_Orders", [rec])):
+        results = self.z.create("Sales_Orders", [rec])
+        if first_id(results):
             orders[tid] = rec
             self.report.add("Sales Order", "created", f"{ref}: {len(lines)} line(s)")
         else:
-            self.report.add("Sales Order", "error", ref)
+            self.report.add("Sales Order", "error", ref, code=safe_code({"data": results}))
 
     def run(self):
         self.load()
