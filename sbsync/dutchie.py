@@ -37,6 +37,18 @@ def group_of(code):
     return None
 
 
+# New Jersey wholesale (Hamilton Grow, JBrothers LLC - NJ): synced into the CRM (Dispensaries,
+# Deals, Sales Orders, Products), never into the Arizona retail sales statistics above.
+WHOLESALE = {
+    "hamilton": ("JBrothers NJ - Hamilton Grow", "DUTCHIE_KEY_NJ"),
+}
+
+
+def wholesale_stores():
+    """[(code, label, Dutchie client)] for the wholesale accounts whose key is set."""
+    return [(code, label, Dutchie(config.get(env))) for code, (label, env) in WHOLESALE.items() if config.get(env)]
+
+
 def configured_stores():
     """[(code, label, Dutchie client)] for every store whose key is set."""
     out = []
@@ -82,6 +94,11 @@ class Dutchie:
     def customers(self, since):
         """Customers changed since `since` (only id, sign-up date and type are used)."""
         return self._get("/reporting/customers", fromLastModifiedDateUTC=since.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                         includeAnonymous="false") or []
+
+    def customer_list(self, since):
+        """Full customer records (address, phone, email, licence) changed since `since`."""
+        return self._get("/customer/customers", fromLastModifiedDateUTC=since.strftime("%Y-%m-%dT%H:%M:%SZ"),
                          includeAnonymous="false") or []
 
     def employees(self):

@@ -154,7 +154,8 @@ def _how_many(n):
 
 # Labels only (no names, emails or money) - safe to show in public logs
 _ENUM_FIELDS = ("orderType", "orderSource", "transactionType", "isReturn", "isVoid", "isMedical",
-                "customerTypeId", "category", "masterCategory", "productCategory", "unitWeightUnit")
+                "customerTypeId", "customerType", "status", "state", "category", "masterCategory",
+                "productCategory", "unitWeightUnit")
 
 
 def _labels(rows, field):
@@ -163,8 +164,8 @@ def _labels(rows, field):
 
 
 def cmd_dutchie_check():
-    from .dutchie import STORES, configured_stores, utc_days_ago
-    stores = configured_stores()
+    from .dutchie import STORES, WHOLESALE, configured_stores, utc_days_ago, wholesale_stores
+    stores = configured_stores() + wholesale_stores()
     if not stores:
         print("No Dutchie keys set. Add DUTCHIE_KEY_BENSON, DUTCHIE_KEY_RIVER, DUTCHIE_KEY_DOWNTOWN, DUTCHIE_KEY_EASTSIDE as secrets.")
         return 1
@@ -184,6 +185,10 @@ def cmd_dutchie_check():
         start, end = utc_days_ago(7)
         checks = (("transactions (7 days)", lambda: d.transactions(start, end)),
                   ("products", d.products), ("inventory", d.inventory), ("employees", d.employees))
+        if code in WHOLESALE:  # wholesale: the customers are the dispensaries
+            since = dt.datetime(2000, 1, 1, tzinfo=dt.timezone.utc)
+            checks += (("customers (reporting)", lambda: d.customers(since)),
+                       ("customers (full)", lambda: d.customer_list(since)))
         for name, fn in checks:
             try:
                 rows = fn()
@@ -199,7 +204,7 @@ def cmd_dutchie_check():
             except ApiError as exc:
                 ok = False
                 print(f"  {name:<22} FAILED - {_err(exc)}")
-    missing = [lbl for c, (lbl, env) in STORES.items() if not config.get(env)]
+    missing = [lbl for c, (lbl, env) in list(STORES.items()) + list(WHOLESALE.items()) if not config.get(env)]
     if missing:
         print("\nNo key set for: " + ", ".join(missing))
     print("\nAll Dutchie checks passed." if ok else "\nSome Dutchie checks failed - see above.")
