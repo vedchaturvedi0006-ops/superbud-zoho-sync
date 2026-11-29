@@ -24,5 +24,6 @@ jobs:
           DUTCHIE_KEY_RIVER: ${{ secrets.DUTCHIE_KEY_RIVER }}
           DUTCHIE_KEY_DOWNTOWN: ${{ secrets.DUTCHIE_KEY_DOWNTOWN }}
           DUTCHIE_KEY_EASTSIDE: ${{ secrets.DUTCHIE_KEY_EASTSIDE }}
+          DUTCHIE_KEY_NJ: ${{ secrets.DUTCHIE_KEY_NJ }}
           QUIET_OUTPUT: "true"       # public logs: no names, money or customer data
         run: python -m sbsync dutchie-check
