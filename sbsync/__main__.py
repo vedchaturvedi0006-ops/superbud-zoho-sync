@@ -186,9 +186,28 @@ def cmd_dutchie_check():
         checks = (("transactions (7 days)", lambda: d.transactions(start, end)),
                   ("products", d.products), ("inventory", d.inventory), ("employees", d.employees))
         if code in WHOLESALE:  # wholesale: the customers are the dispensaries
-            since = dt.datetime(2000, 1, 1, tzinfo=dt.timezone.utc)
-            checks += (("customers (reporting)", lambda: d.customers(since)),
-                       ("customers (full)", lambda: d.customer_list(since)))
+            recent = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)
+            iso = recent.strftime("%Y-%m-%dT%H:%M:%SZ")
+            variants = (("reporting/customers 30d", "/reporting/customers", {"fromLastModifiedDateUTC": iso}),
+                        ("customer/customers 30d", "/customer/customers", {"fromLastModifiedDateUTC": iso}),
+                        ("customer/customers", "/customer/customers", {}),
+                        ("customer/customers-paginated", "/customer/customers-paginated",
+                         {"PageNumber": 1, "PageSize": 100}),
+                        ("reporting/customers", "/reporting/customers", {}))
+            for name, path, params in variants:
+                try:
+                    rows = d._get(path, **params) or []
+                    if isinstance(rows, dict):
+                        rows = rows.get("data") or rows.get("customers") or [rows]
+                    print(f"  {name:<28} {_how_many(len(rows))}")
+                    print(f"    fields: {_fields(rows)}")
+                    for f in _ENUM_FIELDS:
+                        vals = _labels(rows, f)
+                        if vals:
+                            print(f"    {f}: {vals}")
+                except ApiError as exc:
+                    # Dutchie error messages describe the request, not customer data
+                    print(f"  {name:<28} FAILED - {_err(exc)} - {str(exc)[:200]}")
         for name, fn in checks:
             try:
                 rows = fn()
