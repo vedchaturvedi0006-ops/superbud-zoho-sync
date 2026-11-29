@@ -83,6 +83,14 @@ class NJSync:
             results = call(module, [r for _, r in items])
             if module == "Products" and outcome == "created":
                 results = self._retry_duplicate_names(items, results)
+            elif module == "Products":
+                # renaming would clash with another product: keep the Zoho name, apply the rest
+                clash = [i for i, res in enumerate(results) if res.get("code") == "DUPLICATE_DATA"
+                         and items[i][1].pop("Product_Name", None) is not None and len(items[i][1]) > 1]
+                if clash:
+                    results = list(results)
+                    for i, res in zip(clash, self.z.update(module, [items[i][1] for i in clash])):
+                        results[i] = res
             for (key, rec), res in zip(items, results):
                 if res.get("status") in ("success", "dry_run"):
                     self.report.add(kind, outcome, label_of(rec))
