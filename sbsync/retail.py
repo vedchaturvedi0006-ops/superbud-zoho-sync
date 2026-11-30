@@ -320,7 +320,7 @@ class RetailSync:
             where = (f"((Store = '{store}') and (Stat_Type = '{stat_type}')) and "
                      f"(Period_Start between '{since:%Y-%m-%d}' and '{until:%Y-%m-%d}')")
         else:
-            where = (f"((Store = '{store}') and (Stat_Type not in ('Inventory', 'Month Total', 'Month Compare'))) and "
+            where = (f"((Store = '{store}') and (Stat_Type not in ('Inventory', 'Month Total', 'Month Compare', 'Day Category'))) and "
                      f"(Period_Start between '{since:%Y-%m-%d}' and '{until:%Y-%m-%d}')")
         cols = "id, Stat_Key, Period_Start, Dutchie_Product_ID, " + ", ".join(MONEY_FIELDS + COUNT_FIELDS + DECIMAL_FIELDS)
         return {r["Stat_Key"]: r for r in self.z.coql_all(cols, MODULE, where=where) if r.get("Stat_Key")}
@@ -609,3 +609,18 @@ def _same(a, b):
         return abs(float(a) - float(b)) < 0.005
     except (TypeError, ValueError):
         return str(a) == str(b)
+
+
+def day_category_rows(transactions, products, employees, tz, day):
+    """One day's sales -> rows by product category plus an "All sales" total (Stat_Type "Day Category")."""
+    rows, _ = aggregate(transactions, products, employees, {}, tz, {})
+    out = {}
+    total = None
+    for suffix, (stype, period, dim, extra, fields) in rows.items():
+        if stype == "Category":
+            out[f"Day Category|{day}|{dim}"] = ("Day Category", day, dim, {"Category": dim}, fields)
+        elif stype == "Daily Total" and period == day:
+            total = fields
+    zero = {"Net_Sales": 0, "Gross_Sales": 0, "Transactions": 0, "Units": 0, "Avg_Basket": 0}
+    out[f"Day Category|{day}|ALL"] = ("Day Category", day, "All sales", {"Category": "ALL"}, total or zero)
+    return out
