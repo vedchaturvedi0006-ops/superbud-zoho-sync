@@ -11,6 +11,8 @@
   python -m sbsync nj                  New Jersey Dutchie wholesale -> Zoho CRM (dry run unless LIVE)
   python -m sbsync nj --live --when-due  live, but only every NJ_EVERY_MINUTES (for the frequent run)
   python -m sbsync nj --from=2024-01-01  also import older orders from that date
+  python -m sbsync day-report --dates=2025-11-28,2026-11-27 --stores=benson,river
+                                       one-off: sales by category for those days -> Zoho ("Day Category")
 """
 import datetime as dt
 import json
@@ -323,6 +325,40 @@ def cmd_nj(live_flag, when_due=False, from_date=None):
     return code
 
 
+def cmd_day_report(dates, only=None):
+    from zoneinfo import ZoneInfo
+    from .dutchie import configured_stores
+    from .retail import RetailSync, day_category_rows
+    from .sync import Report
+    from .zoho import Zoho
+    days = sorted(dt.date.fromisoformat(d) for d in dates)
+    report = Report()
+    rs = RetailSync(Zoho(live=True), report)
+    for code, label, client in configured_stores():
+        if only and code not in only:
+            continue
+        try:
+            tz = ZoneInfo((client.whoami() or {}).get("timeZone") or "America/Phoenix")
+            products = client.products()
+            try:
+                employees = client.employees()
+            except ApiError:
+                employees = []
+            rows = {}
+            for day in days:
+                a = dt.datetime.combine(day, dt.time(), tz)
+                b = a + dt.timedelta(days=1)
+                txs = client.transactions(a.astimezone(dt.timezone.utc), b.astimezone(dt.timezone.utc))
+                rows.update(day_category_rows(txs, products, employees, tz, day))
+            have = rs.existing(label, days[0], days[-1], stat_type="Day Category")
+            c, u = rs.write(code, label, rows, have)
+            report.add("Day report", "written", f"{label}: {c} new, {u} updated")
+        except Exception as exc:
+            report.add("Day report", "error", label, code=_safe_code(exc))
+    print(report.render(True, details=not config.QUIET_OUTPUT()))
+    return 1 if any(k.endswith(": error") for k in report.counts) else 0
+
+
 def main(argv):
     if not argv:
         print(__doc__)
@@ -338,6 +374,10 @@ def main(argv):
         return cmd_schema(rest[0]) or 0
     if cmd == "dutchie-check":
         return cmd_dutchie_check()
+    if cmd == "day-report":
+        arg = lambda n: next((a.split("=", 1)[1] for a in rest if a.startswith(f"--{n}=")), "")
+        only = {c.strip() for c in arg("stores").split(",") if c.strip()} or None
+        return cmd_day_report([d.strip() for d in arg("dates").split(",") if d.strip()], only)
     if cmd == "nj":
         frm = next((a.split("=", 1)[1] for a in rest if a.startswith("--from=") and a.split("=", 1)[1]), None)
         return cmd_nj("--live" in rest, "--when-due" in rest, frm)
