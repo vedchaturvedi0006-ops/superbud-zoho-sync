@@ -1,0 +1,43 @@
+name: Dutchie day report
+
+# One-off: sales by product category for chosen days -> Zoho Retail Sales Stats ("Day Category").
+# Logs show counts only; the figures are read in Zoho.
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "Days, comma separated (YYYY-MM-DD)"
+        type: string
+        default: "2025-11-26,2025-11-27,2025-11-28,2026-11-25,2026-11-26,2026-11-27"
+      stores:
+        description: "Store codes (benson, river, downtown, eastside)"
+        type: string
+        default: "benson,river"
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Day report
+        env:
+          ZOHO_CLIENT_ID: ${{ secrets.ZOHO_CLIENT_ID }}
+          ZOHO_CLIENT_SECRET: ${{ secrets.ZOHO_CLIENT_SECRET }}
+          ZOHO_REFRESH_TOKEN: ${{ secrets.ZOHO_REFRESH_TOKEN }}
+          DUTCHIE_KEY_BENSON: ${{ secrets.DUTCHIE_KEY_BENSON }}
+          DUTCHIE_KEY_RIVER: ${{ secrets.DUTCHIE_KEY_RIVER }}
+          DUTCHIE_KEY_DOWNTOWN: ${{ secrets.DUTCHIE_KEY_DOWNTOWN }}
+          DUTCHIE_KEY_EASTSIDE: ${{ secrets.DUTCHIE_KEY_EASTSIDE }}
+          DATES: ${{ inputs.dates }}
+          STORES: ${{ inputs.stores }}
+          QUIET_OUTPUT: "true"
+        run: python -m sbsync day-report "--dates=$DATES" "--stores=$STORES"
