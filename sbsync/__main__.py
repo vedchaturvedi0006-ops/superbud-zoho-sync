@@ -374,6 +374,10 @@ def main(argv):
         return cmd_schema(rest[0]) or 0
     if cmd == "dutchie-check":
         return cmd_dutchie_check()
+    if cmd == "apex":
+        from .apexsync import cmd as apex_cmd
+        frm = next((a.split("=", 1)[1] for a in rest if a.startswith("--from=") and a.split("=", 1)[1]), None)
+        return apex_cmd("--live" in rest, "--when-due" in rest, frm)
     if cmd == "apex-check":
         from .apex import check
         return check()
