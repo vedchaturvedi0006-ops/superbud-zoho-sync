@@ -231,6 +231,13 @@ class ApexSync:
         for it in items:
             pid = _s(g(it, "product_id") or (g(it, "product") or {}).get("id") if isinstance(g(it, "product"), dict) else g(it, "product_id"))
             zp = self.prod.get(pid)
+            if pid and not zp:  # product no longer listed in Apex: add it from the order line
+                rec = self._new({"Apex_Product_ID": pid, "Product_Active": True, "Description": "Not in Apex product list",
+                                 "Product_Name": (_s(g(it, "product_name")) or f"Apex product {pid}")[:120],
+                                 "Product_Code": _s(g(it, "product_sku"))})
+                nid = self._write("Product", "Products", [(pid, rec)], [], lambda r: r.get("Product_Name")).get(pid)
+                if nid:
+                    zp = self.prod[pid] = dict(rec, id=nid)
             if not zp or not zp.get("id"):
                 continue
             qty = abs(num(g(it, "order_quantity", "quantity", "qty"))) or 1
