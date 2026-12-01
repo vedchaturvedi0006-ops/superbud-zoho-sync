@@ -23,9 +23,13 @@ class Apex:
         out, page = [], 1
         while True:
             body = self.get(path, page=page, per_page=per_page, **params)
-            rows = body.get("data", body) if isinstance(body, dict) else body
+            rows = body
+            if isinstance(body, dict):
+                key = "data" if isinstance(body.get("data"), list) else next(
+                    (k for k, v in body.items() if isinstance(v, list) and k not in ("links",)), None)
+                rows = body.get(key) if key else []
             if not isinstance(rows, list):
-                return rows
+                return []
             out.extend(rows)
             meta = body.get("meta") or {} if isinstance(body, dict) else {}
             if not meta or meta.get("current_page", page) >= meta.get("last_page", page) or not rows:
