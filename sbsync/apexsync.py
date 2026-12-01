@@ -87,6 +87,29 @@ class ApexSync:
         prods = self.z.coql_all("id, Product_Name, Product_Code, Apex_Product_ID, Unit_Price, Brand, Product_Active, "
                                 "Description", "Products", nj)
         self.prod = {p["Apex_Product_ID"]: p for p in prods if p.get("Apex_Product_ID")}
+        cons = self.z.coql_all("id, First_Name, Last_Name, Email, Phone, Account_Name", "Contacts", nj)
+        self.con = {self._ckey((c.get("Account_Name") or {}).get("id"), c.get("Email"),
+                               " ".join(x for x in (c.get("First_Name"), c.get("Last_Name")) if x)): c for c in cons}
+
+    @staticmethod
+    def _ckey(acc_id, email, name):
+        return (acc_id, (email or "").strip().lower() or mapping.norm(name or ""))
+
+    def _contact(self, acc, detail):
+        """The order's buyer contact as a Zoho Contact under the dispensary (created once)."""
+        name, email = _s(g(detail, "buyer_contact_name")), _s(g(detail, "buyer_contact_email"))
+        phone = _s(g(detail, "buyer_contact_phone"))
+        if not (name or email):
+            return None
+        key = self._ckey(acc["id"], email, name)
+        if key in self.con:
+            return self.con[key]
+        parts = (name or email.split("@")[0]).split()
+        rec = self._new({"First_Name": " ".join(parts[:-1]) or None, "Last_Name": parts[-1][:80], "Email": email,
+                         "Phone": phone, "Account_Name": {"id": acc["id"]}})
+        nid = self._write("Contact", "Contacts", [(str(key), rec)], [], lambda r: r.get("Last_Name")).get(str(key))
+        self.con[key] = dict(rec, id=nid) if nid else {}
+        return self.con[key]
 
     def buyers(self):
         rows = self.api.all("/buyers", updated_at_from="1970-01-01T00:00:00Z")
@@ -222,6 +245,9 @@ class ApexSync:
         detail = self.api.get(f"/shipping-orders/{oid}")
         detail = detail.get("order", detail.get("data", detail)) if isinstance(detail, dict) else detail
         items = _items(detail)
+        con = self._contact(acc, detail) if isinstance(detail, dict) else None
+        if con and con.get("id") and d.get("id") and "Contact_Name" not in d:
+            self.z.update("Deals", [{"id": d["id"], "Contact_Name": {"id": con["id"]}}])
         if not shown:
             keys = sorted({k for it in items[:20] if isinstance(it, dict) for k in it})
             print(f"Apex order detail keys: {', '.join(sorted(detail.keys())) if isinstance(detail, dict) else type(detail).__name__}")
@@ -247,6 +273,8 @@ class ApexSync:
             self.report.add("Sales Order", "needs review", f"{ref}: no line items matched")
             return shown
         rec = self._new(dict(so_want, Apex_Order_ID=oid, Sync_Source=SOURCE, Ordered_Items=lines))
+        if con and con.get("id"):
+            rec["Contact_Name"] = {"id": con["id"]}
         res = self.z.create("Sales_Orders", [rec])
         self.report.add("Sales Order", "created" if first_id(res) else "error", ref,
                         **({} if first_id(res) else {"code": safe_code({"data": res})}))
