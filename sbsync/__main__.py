@@ -374,6 +374,9 @@ def main(argv):
         return cmd_schema(rest[0]) or 0
     if cmd == "dutchie-check":
         return cmd_dutchie_check()
+    if cmd == "apex-check":
+        from .apex import check
+        return check()
     if cmd == "day-report":
         arg = lambda n: next((a.split("=", 1)[1] for a in rest if a.startswith(f"--{n}=")), "")
         only = {c.strip() for c in arg("stores").split(",") if c.strip()} or None
