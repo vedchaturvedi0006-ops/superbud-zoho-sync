@@ -368,6 +368,10 @@ def main(argv):
         return cmd_auth(rest[0]) or 0
     if cmd == "check":
         return cmd_check()
+    if cmd == "dashdata":
+        from .dashdata import cmd as dash_cmd
+        frm = next((a.split("=", 1)[1] for a in rest if a.startswith("--from=") and a.split("=", 1)[1]), None)
+        return dash_cmd("--live" in rest, frm)
     if cmd == "run":
         return cmd_run("--live" in rest)
     if cmd == "schema" and rest:
