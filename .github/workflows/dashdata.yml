@@ -1,0 +1,42 @@
+name: Retail Analytics dashboard data
+
+on:
+  schedule:
+    - cron: "17 11 * * *"      # daily, 4:17 AM Arizona time
+  workflow_dispatch:
+    inputs:
+      from_date:
+        description: "First sales day to include (YYYY-MM-DD)"
+        type: string
+        default: "2025-01-01"
+
+concurrency:
+  group: retail-dashboard-data
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  dashdata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Dutchie sales -> Zoho Dashboard Data
+        env:
+          ZOHO_CLIENT_ID: ${{ secrets.ZOHO_CLIENT_ID }}
+          ZOHO_CLIENT_SECRET: ${{ secrets.ZOHO_CLIENT_SECRET }}
+          ZOHO_REFRESH_TOKEN: ${{ secrets.ZOHO_REFRESH_TOKEN }}
+          DUTCHIE_KEY_BENSON: ${{ secrets.DUTCHIE_KEY_BENSON }}
+          DUTCHIE_KEY_RIVER: ${{ secrets.DUTCHIE_KEY_RIVER }}
+          DUTCHIE_KEY_DOWNTOWN: ${{ secrets.DUTCHIE_KEY_DOWNTOWN }}
+          DUTCHIE_KEY_EASTSIDE: ${{ secrets.DUTCHIE_KEY_EASTSIDE }}
+          RETAIL_TIMEZONE: ${{ vars.RETAIL_TIMEZONE || 'America/Phoenix' }}
+          QUIET_OUTPUT: "true"       # public logs: counts only, no names or money
+        run: python -m sbsync dashdata --live --from=${{ inputs.from_date || '2025-01-01' }}
