@@ -5,13 +5,7 @@ The CRM widget "Retail Analytics" reads those records, unpacks the dataset and d
 filtering in the browser, so every filter (store, order type, category, brand, date, weekday)
 updates every chart at once - like the Power BI report.
 
-Dataset (JSON, then gzip, then base64, then split into 32,000-character text fields):
-  stores, cats, subs, brands             lookup lists
-  p:  c, s, b, g                         per product: category, sub-category, brand, grams per unit
-  o:  d, s, ch, cu, h, n                 per order: day number, store, channel (0 in-store,
-                                         1 pickup, 2 delivery), customer, hour, number of lines
-  l:  p, q, n, k, x                      per line (in order sequence): product, qty x100,
-                                         net cents, cost cents, discount cents
+Dataset: pre-summarised tables (see Builder), JSON -> gzip -> base64 -> 32,000-character text fields.
 Nothing is ever deleted: records are reused by Chunk_Seq, unused ones are blanked.
 """
 import base64
@@ -41,15 +35,22 @@ def grams_per_unit(p):
 
 
 class Builder:
+    """Pre-summarised sales so the dashboard stays small and fast:
+      t  (fact)       day, store, channel, combo -> net, qty, grams, cost, discount, orders containing it
+      o  (orders)     day, store, channel -> orders, net
+      c  (cat orders) day, store, channel, category -> orders containing that category
+      um / uw         distinct customers per month / per week (Monday day number) and store
+    combo = (category, sub-category, brand)."""
+
     def __init__(self, base):
         self.base = base
         self.stores, self.cats, self.subs, self.brands = [], [], [], []
         self._idx = {}
-        self.p = {"c": [], "s": [], "b": [], "g": []}
+        self.combos = {"c": [], "s": [], "b": []}
+        self._combo = {}
         self._prod = {}
-        self._cust = {}
-        self.o = {"d": [], "s": [], "ch": [], "cu": [], "h": [], "n": []}
-        self.l = {"p": [], "q": [], "n": [], "k": [], "x": []}
+        self.t, self.o, self.c = {}, {}, {}
+        self.um, self.uw = {}, {}
 
     def _ix(self, lst, value):
         key = (id(lst), value)
@@ -59,16 +60,18 @@ class Builder:
         return self._idx[key]
 
     def product(self, store, pid, p, item):
+        """-> (combo index, category index, grams per unit)"""
         key = (store, pid)
         if key not in self._prod:
             cat = g(p, "masterCategory", default=None) or g(item, "category", default=None) or "Uncategorized"
             sub = g(p, "category", default=None) or cat
             brand = g(p, "brandName", "brand", default=None) or g(item, "brandName", default=None) or "No Brand"
-            self._prod[key] = len(self.p["c"])
-            self.p["c"].append(self._ix(self.cats, str(cat)))
-            self.p["s"].append(self._ix(self.subs, str(sub)))
-            self.p["b"].append(self._ix(self.brands, str(brand)))
-            self.p["g"].append(grams_per_unit(p))
+            ci, si, bi = self._ix(self.cats, str(cat)), self._ix(self.subs, str(sub)), self._ix(self.brands, str(brand))
+            if (ci, si, bi) not in self._combo:
+                self._combo[(ci, si, bi)] = len(self.combos["c"])
+                for k, v in (("c", ci), ("s", si), ("b", bi)):
+                    self.combos[k].append(v)
+            self._prod[key] = (self._combo[(ci, si, bi)], ci, grams_per_unit(p))
         return self._prod[key]
 
     def add_store(self, label, txs, products, tz):
@@ -81,7 +84,9 @@ class Builder:
             if when is None or when.date() < self.base:
                 continue
             ret = bool(g(tx, "isReturn", default=False))
-            lines = 0
+            d = (when.date() - self.base).days
+            ch = CH.get(channel(tx), 0)
+            combos, cats, net_total = set(), set(), 0.0
             for it in g(tx, "items", default=[]) or []:
                 qty = num(g(it, "quantity"))
                 gross = num(g(it, "totalPrice"))
@@ -90,26 +95,48 @@ class Builder:
                 if ret:
                     gross, disc, cost, qty = -abs(gross), -abs(disc), -abs(cost), -abs(qty)
                 pid = g(it, "productId")
-                self.l["p"].append(self.product(label, pid, by_id.get(pid) or {}, it))
-                self.l["q"].append(round(qty * 100))
-                self.l["n"].append(round((gross - disc) * 100))
-                self.l["k"].append(round(cost * 100))
-                self.l["x"].append(round(disc * 100))
-                lines += 1
-            if not lines:
+                k, ci, gpu = self.product(label, pid, by_id.get(pid) or {}, it)
+                row = self.t.setdefault((d, s, ch, k), [0, 0, 0, 0, 0, 0])
+                row[0] += round((gross - disc) * 100)
+                row[1] += round(qty * 100)
+                row[2] += round(qty * gpu * 10)
+                row[3] += round(cost * 100)
+                row[4] += round(disc * 100)
+                combos.add(k)
+                cats.add(ci)
+                net_total += gross - disc
+            if not combos:
                 continue
+            step = -1 if ret else 1
+            for k in combos:
+                self.t[(d, s, ch, k)][5] += step
+            for ci in cats:
+                self.c[(d, s, ch, ci)] = self.c.get((d, s, ch, ci), 0) + step
+            o = self.o.setdefault((d, s, ch), [0, 0])
+            o[0] += step
+            o[1] += round(net_total * 100)
             cid = g(tx, "customerId")
-            self.o["d"].append((when.date() - self.base).days)
-            self.o["s"].append(s)
-            self.o["ch"].append(CH.get(channel(tx), 0))
-            self.o["cu"].append(self._cust.setdefault(cid, len(self._cust)) if cid else -1)
-            self.o["h"].append(when.hour)
-            self.o["n"].append(lines)
+            if cid and not ret:
+                day = when.date()
+                self.um.setdefault((day.year * 12 + day.month - 1, s), set()).add(cid)
+                self.uw.setdefault((d - day.weekday(), s), set()).add(cid)
 
     def payload(self):
-        return {"v": 1, "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        def cols(rows, names):
+            keys = sorted(rows)
+            out = {n: [k[i] for k in keys] for i, n in enumerate(names[0])}
+            vals = [rows[k] if isinstance(rows[k], list) else [rows[k]] for k in keys]
+            for i, n in enumerate(names[1]):
+                out[n] = [v[i] for v in vals]
+            return out
+        return {"v": 2, "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "base": self.base.isoformat(), "stores": self.stores, "cats": self.cats, "subs": self.subs,
-                "brands": self.brands, "p": self.p, "o": self.o, "l": self.l}
+                "brands": self.brands, "k": self.combos,
+                "t": cols(self.t, (("d", "s", "ch", "k"), ("n", "q", "g", "co", "x", "o"))),
+                "o": cols(self.o, (("d", "s", "ch"), ("o", "n"))),
+                "c": cols(self.c, (("d", "s", "ch", "c"), ("o",))),
+                "um": cols({k: len(v) for k, v in self.um.items()}, (("m", "s"), ("u",))),
+                "uw": cols({k: len(v) for k, v in self.uw.items()}, (("w", "s"), ("u",)))}
 
 
 def pack(payload):
@@ -161,18 +188,18 @@ def cmd(live=False, since=None):
             products = client.products()
             start = dt.datetime(base.year, base.month, base.day, tzinfo=tz).astimezone(dt.timezone.utc)
             end = dt.datetime.now(dt.timezone.utc)
-            n0 = len(b.o["d"])
+            n0 = len(b.t)
             for a, z, _, _ in month_ranges(start, end, tz):
                 b.add_store(label, client.transactions(a, z), products, tz)
-            print(f"{code}: {len(b.o['d']) - n0} orders")
+            print(f"{code}: {len(b.t) - n0} rows")
         except ApiError as exc:
             errors += 1
             print(f"{code}: Dutchie error HTTP {exc.status}")
     payload = b.payload()
     records, raw_len, text_len = pack(payload)
-    print(f"dataset: {len(payload['o']['d'])} orders, {len(payload['l']['p'])} lines, "
+    print(f"dataset: {sum(payload['o']['o'])} orders, {len(payload['t']['d'])} rows, "
           f"{raw_len // 1024} KB raw, {text_len // 1024} KB packed, {len(records)} records")
-    if errors and not payload["o"]["d"]:
+    if errors and not payload["t"]["d"]:
         return 1
     if not live:
         print("dry run: nothing written")
