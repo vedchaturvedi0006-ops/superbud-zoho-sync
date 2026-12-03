@@ -43,6 +43,10 @@ class Builder:
       os  day, store, channel, sub-category -> orders containing that sub-category
       ho  day, store, channel, hour -> orders, net
       hc  day, store, channel, hour, category -> net, orders containing it
+      sz  day, store, channel, order-size band -> orders, net   (bands by order total: $0-30, $31-45, $46+)
+      hn  day, store, channel, hour -> orders, net from new customers (first visit to that store
+          in the dataset; history starts at the dataset base date or the store's first sale)
+      umb distinct customers per month, store, channel, band (channel 9 = all)
       um / uw  distinct customers per month / per week (Monday day number), store, channel
                (channel 9 = all order types together)
     combo = (category, sub-category, brand). Returns count as -1 order."""
@@ -57,6 +61,8 @@ class Builder:
         self._prod = {}
         self.t, self.o, self.c, self.ob, self.os, self.ho, self.hc = {}, {}, {}, {}, {}, {}, {}
         self.um, self.uw = {}, {}
+        self.sz, self.hn, self.umb = {}, {}, {}
+        self._seen = set()
 
     def _ix(self, lst, value):
         key = (id(lst), value)
@@ -83,12 +89,16 @@ class Builder:
     def add_store(self, label, txs, products, tz):
         s = self._ix(self.stores, label)
         by_id = {g(p, "productId", "id"): p for p in products}
+        rows = []
         for tx in txs:
             if g(tx, "isVoid", default=False) is True or g(tx, "voidDate"):
                 continue
             when = local_time(tx, tz)
             if when is None or when.date() < self.base:
                 continue
+            rows.append((when, tx))
+        rows.sort(key=lambda r: r[0])  # oldest first, so "new customer" = first visit
+        for when, tx in rows:
             ret = bool(g(tx, "isReturn", default=False))
             d = (when.date() - self.base).days
             ch = CH.get(channel(tx), 0)
@@ -131,11 +141,23 @@ class Builder:
                 row[0] += step
                 row[1] += round(net_total * 100)
             cid = g(tx, "customerId")
+            band = 0 if net_total <= 30.005 else 1 if net_total <= 45.005 else 2
+            if not ret:
+                row = self.sz.setdefault((d, s, ch, band), [0, 0])
+                row[0] += 1
+                row[1] += round(net_total * 100)
             if cid and not ret:
                 day = when.date()
+                m = day.year * 12 + day.month - 1
                 for c in (ch, 9):
-                    self.um.setdefault((day.year * 12 + day.month - 1, s, c), set()).add(cid)
+                    self.um.setdefault((m, s, c), set()).add(cid)
                     self.uw.setdefault((d - day.weekday(), s, c), set()).add(cid)
+                    self.umb.setdefault((m, s, c, band), set()).add(cid)
+                if (s, cid) not in self._seen:
+                    self._seen.add((s, cid))
+                    row = self.hn.setdefault((d, s, ch, hr), [0, 0])
+                    row[0] += 1
+                    row[1] += round(net_total * 100)
 
     def payload(self):
         def cols(rows, names):
@@ -157,7 +179,10 @@ class Builder:
                 "ho": cols(self.ho, (("d", "s", "ch", "h"), ("o", "n"))),
                 "hc": cols(self.hc, (("d", "s", "ch", "h", "c"), ("n", "o"))),
                 "um": cols({k: len(v) for k, v in self.um.items()}, (("m", "s", "ch"), ("u",))),
-                "uw": cols({k: len(v) for k, v in self.uw.items()}, (("w", "s", "ch"), ("u",)))}
+                "uw": cols({k: len(v) for k, v in self.uw.items()}, (("w", "s", "ch"), ("u",))),
+                "sz": cols(self.sz, (("d", "s", "ch", "b"), ("o", "n"))),
+                "hn": cols(self.hn, (("d", "s", "ch", "h"), ("o", "n"))),
+                "umb": cols({k: len(v) for k, v in self.umb.items()}, (("m", "s", "ch", "b"), ("u",)))}
 
 
 def pack(payload):
