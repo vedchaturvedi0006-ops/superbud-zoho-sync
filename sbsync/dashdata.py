@@ -39,6 +39,7 @@ class Builder:
       t  (fact)       day, store, channel, combo -> net, qty, grams, cost, discount, orders containing it
       o  (orders)     day, store, channel -> orders, net
       c  (cat orders) day, store, channel, category -> orders containing that category
+      h  (hourly)     day, store, channel, hour -> orders, net
       um / uw         distinct customers per month / per week (Monday day number) and store
     combo = (category, sub-category, brand)."""
 
@@ -49,7 +50,7 @@ class Builder:
         self.combos = {"c": [], "s": [], "b": []}
         self._combo = {}
         self._prod = {}
-        self.t, self.o, self.c = {}, {}, {}
+        self.t, self.o, self.c, self.h = {}, {}, {}, {}
         self.um, self.uw = {}, {}
 
     def _ix(self, lst, value):
@@ -115,6 +116,9 @@ class Builder:
             o = self.o.setdefault((d, s, ch), [0, 0])
             o[0] += step
             o[1] += round(net_total * 100)
+            hr = self.h.setdefault((d, s, ch, when.hour), [0, 0])
+            hr[0] += step
+            hr[1] += round(net_total * 100)
             cid = g(tx, "customerId")
             if cid and not ret:
                 day = when.date()
@@ -135,6 +139,7 @@ class Builder:
                 "t": cols(self.t, (("d", "s", "ch", "k"), ("n", "q", "g", "co", "x", "o"))),
                 "o": cols(self.o, (("d", "s", "ch"), ("o", "n"))),
                 "c": cols(self.c, (("d", "s", "ch", "c"), ("o",))),
+                "h": cols(self.h, (("d", "s", "ch", "hr"), ("o", "n"))),
                 "um": cols({k: len(v) for k, v in self.um.items()}, (("m", "s"), ("u",))),
                 "uw": cols({k: len(v) for k, v in self.uw.items()}, (("w", "s"), ("u",)))}
 
