@@ -35,22 +35,27 @@ def grams_per_unit(p):
 
 
 class Builder:
-    """Pre-summarised sales so the dashboard stays small and fast:
-      t  (fact)       day, store, channel, combo -> net, qty, grams, cost, discount, orders containing it
-      o  (orders)     day, store, channel -> orders, net
-      c  (cat orders) day, store, channel, category -> orders containing that category
-      h  (hourly)     day, store, channel, hour -> orders, net
-      um / uw         distinct customers per month / per week (Monday day number) and store
-    combo = (category, sub-category, brand)."""
+    """Pre-summarised sales so the dashboard stays small and fast (all keyed by local day number):
+      t   day, store, channel, combo -> net, qty, grams, cost, discount, orders containing it
+      o   day, store, channel -> orders, net
+      c   day, store, channel, category -> orders containing that category
+      ob  day, store, channel, brand -> orders containing that brand
+      os  day, store, channel, sub-category -> orders containing that sub-category
+      ho  day, store, channel, hour -> orders, net
+      hc  day, store, channel, hour, category -> net, orders containing it
+      um / uw  distinct customers per month / per week (Monday day number), store, channel
+               (channel 9 = all order types together)
+    combo = (category, sub-category, brand). Returns count as -1 order."""
 
     def __init__(self, base):
         self.base = base
+        self.asof = None
         self.stores, self.cats, self.subs, self.brands = [], [], [], []
         self._idx = {}
         self.combos = {"c": [], "s": [], "b": []}
         self._combo = {}
         self._prod = {}
-        self.t, self.o, self.c, self.h = {}, {}, {}, {}
+        self.t, self.o, self.c, self.ob, self.os, self.ho, self.hc = {}, {}, {}, {}, {}, {}, {}
         self.um, self.uw = {}, {}
 
     def _ix(self, lst, value):
@@ -87,7 +92,8 @@ class Builder:
             ret = bool(g(tx, "isReturn", default=False))
             d = (when.date() - self.base).days
             ch = CH.get(channel(tx), 0)
-            combos, cats, net_total = set(), set(), 0.0
+            hr = when.hour
+            combos, cat_net, net_total = set(), {}, 0.0
             for it in g(tx, "items", default=[]) or []:
                 qty = num(g(it, "quantity"))
                 gross = num(g(it, "totalPrice"))
@@ -104,26 +110,32 @@ class Builder:
                 row[3] += round(cost * 100)
                 row[4] += round(disc * 100)
                 combos.add(k)
-                cats.add(ci)
+                cat_net[ci] = cat_net.get(ci, 0.0) + gross - disc
                 net_total += gross - disc
             if not combos:
                 continue
             step = -1 if ret else 1
             for k in combos:
                 self.t[(d, s, ch, k)][5] += step
-            for ci in cats:
+            for ci, cn in cat_net.items():
                 self.c[(d, s, ch, ci)] = self.c.get((d, s, ch, ci), 0) + step
-            o = self.o.setdefault((d, s, ch), [0, 0])
-            o[0] += step
-            o[1] += round(net_total * 100)
-            hr = self.h.setdefault((d, s, ch, when.hour), [0, 0])
-            hr[0] += step
-            hr[1] += round(net_total * 100)
+                hc = self.hc.setdefault((d, s, ch, hr, ci), [0, 0])
+                hc[0] += round(cn * 100)
+                hc[1] += step
+            for bi in {self.combos["b"][k] for k in combos}:
+                self.ob[(d, s, ch, bi)] = self.ob.get((d, s, ch, bi), 0) + step
+            for si in {self.combos["s"][k] for k in combos}:
+                self.os[(d, s, ch, si)] = self.os.get((d, s, ch, si), 0) + step
+            for table, key in ((self.o, (d, s, ch)), (self.ho, (d, s, ch, hr))):
+                row = table.setdefault(key, [0, 0])
+                row[0] += step
+                row[1] += round(net_total * 100)
             cid = g(tx, "customerId")
             if cid and not ret:
                 day = when.date()
-                self.um.setdefault((day.year * 12 + day.month - 1, s), set()).add(cid)
-                self.uw.setdefault((d - day.weekday(), s), set()).add(cid)
+                for c in (ch, 9):
+                    self.um.setdefault((day.year * 12 + day.month - 1, s, c), set()).add(cid)
+                    self.uw.setdefault((d - day.weekday(), s, c), set()).add(cid)
 
     def payload(self):
         def cols(rows, names):
@@ -133,15 +145,19 @@ class Builder:
             for i, n in enumerate(names[1]):
                 out[n] = [v[i] for v in vals]
             return out
-        return {"v": 2, "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        return {"v": 3, "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "asof": self.asof.isoformat() if self.asof else None,
                 "base": self.base.isoformat(), "stores": self.stores, "cats": self.cats, "subs": self.subs,
                 "brands": self.brands, "k": self.combos,
                 "t": cols(self.t, (("d", "s", "ch", "k"), ("n", "q", "g", "co", "x", "o"))),
                 "o": cols(self.o, (("d", "s", "ch"), ("o", "n"))),
                 "c": cols(self.c, (("d", "s", "ch", "c"), ("o",))),
-                "h": cols(self.h, (("d", "s", "ch", "hr"), ("o", "n"))),
-                "um": cols({k: len(v) for k, v in self.um.items()}, (("m", "s"), ("u",))),
-                "uw": cols({k: len(v) for k, v in self.uw.items()}, (("w", "s"), ("u",)))}
+                "ob": cols(self.ob, (("d", "s", "ch", "b"), ("o",))),
+                "os": cols(self.os, (("d", "s", "ch", "x"), ("o",))),
+                "ho": cols(self.ho, (("d", "s", "ch", "h"), ("o", "n"))),
+                "hc": cols(self.hc, (("d", "s", "ch", "h", "c"), ("n", "o"))),
+                "um": cols({k: len(v) for k, v in self.um.items()}, (("m", "s", "ch"), ("u",))),
+                "uw": cols({k: len(v) for k, v in self.uw.items()}, (("w", "s", "ch"), ("u",)))}
 
 
 def pack(payload):
@@ -183,6 +199,8 @@ def cmd(live=False, since=None):
     from .zoho import Zoho
     base = dt.date.fromisoformat(since or config.get("DASH_FROM", "2025-01-01"))
     b = Builder(base)
+    # today in Arizona: that day is still in progress, so projections leave it out
+    b.asof = dt.datetime.now(ZoneInfo(config.get("RETAIL_TIMEZONE", "America/Phoenix"))).date()
     errors = 0
     for code, label, client in configured_stores():
         try:
