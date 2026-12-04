@@ -46,6 +46,7 @@ class Builder:
       sz  day, store, channel, order-size band -> orders, net   (bands by order total: $0-30, $31-45, $46+)
       hn  day, store, channel, hour -> orders, net from new customers (first visit to that store
           in the dataset; history starts at the dataset base date or the store's first sale)
+      hu  day, store, channel, hour -> distinct customers who bought in that hour
       umb distinct customers per month, store, channel, band (channel 9 = all)
       um / uw  distinct customers per month / per week (Monday day number), store, channel
                (channel 9 = all order types together)
@@ -61,7 +62,7 @@ class Builder:
         self._prod = {}
         self.t, self.o, self.c, self.ob, self.os, self.ho, self.hc = {}, {}, {}, {}, {}, {}, {}
         self.um, self.uw = {}, {}
-        self.sz, self.hn, self.umb = {}, {}, {}
+        self.sz, self.hn, self.umb, self.hu = {}, {}, {}, {}
         self._seen = set()
 
     def _ix(self, lst, value):
@@ -153,6 +154,7 @@ class Builder:
                     self.um.setdefault((m, s, c), set()).add(cid)
                     self.uw.setdefault((d - day.weekday(), s, c), set()).add(cid)
                     self.umb.setdefault((m, s, c, band), set()).add(cid)
+                self.hu.setdefault((d, s, ch, hr), set()).add(cid)
                 if (s, cid) not in self._seen:
                     self._seen.add((s, cid))
                     row = self.hn.setdefault((d, s, ch, hr), [0, 0])
@@ -182,6 +184,7 @@ class Builder:
                 "uw": cols({k: len(v) for k, v in self.uw.items()}, (("w", "s", "ch"), ("u",))),
                 "sz": cols(self.sz, (("d", "s", "ch", "b"), ("o", "n"))),
                 "hn": cols(self.hn, (("d", "s", "ch", "h"), ("o", "n"))),
+                "hu": cols({k: len(v) for k, v in self.hu.items()}, (("d", "s", "ch", "h"), ("u",))),
                 "umb": cols({k: len(v) for k, v in self.umb.items()}, (("m", "s", "ch", "b"), ("u",)))}
 
 
