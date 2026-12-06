@@ -44,7 +44,7 @@ class Builder:
       ho  day, store, channel, hour -> orders, net
       hc  day, store, channel, hour, category -> net, orders containing it
       sz  day, store, channel, order-size band -> orders, net   (bands by order total: $0-30, $31-45, $46+)
-      hn  day, store, channel, hour -> orders, net from new customers (first visit to that store
+      hn  day, store, channel, hour -> orders, net, units from new customers (first visit to that store
           in the dataset; history starts at the dataset base date or the store's first sale)
       hu  day, store, channel, hour -> distinct customers who bought in that hour
       umb distinct customers per month, store, channel, band (channel 9 = all)
@@ -104,7 +104,7 @@ class Builder:
             d = (when.date() - self.base).days
             ch = CH.get(channel(tx), 0)
             hr = when.hour
-            combos, cat_net, net_total = set(), {}, 0.0
+            combos, cat_net, net_total, units = set(), {}, 0.0, 0.0
             for it in g(tx, "items", default=[]) or []:
                 qty = num(g(it, "quantity"))
                 gross = num(g(it, "totalPrice"))
@@ -123,6 +123,7 @@ class Builder:
                 combos.add(k)
                 cat_net[ci] = cat_net.get(ci, 0.0) + gross - disc
                 net_total += gross - disc
+                units += qty
             if not combos:
                 continue
             step = -1 if ret else 1
@@ -157,9 +158,10 @@ class Builder:
                 self.hu.setdefault((d, s, ch, hr), set()).add(cid)
                 if (s, cid) not in self._seen:
                     self._seen.add((s, cid))
-                    row = self.hn.setdefault((d, s, ch, hr), [0, 0])
+                    row = self.hn.setdefault((d, s, ch, hr), [0, 0, 0])
                     row[0] += 1
                     row[1] += round(net_total * 100)
+                    row[2] += round(units * 100)
 
     def payload(self):
         def cols(rows, names):
@@ -183,7 +185,7 @@ class Builder:
                 "um": cols({k: len(v) for k, v in self.um.items()}, (("m", "s", "ch"), ("u",))),
                 "uw": cols({k: len(v) for k, v in self.uw.items()}, (("w", "s", "ch"), ("u",))),
                 "sz": cols(self.sz, (("d", "s", "ch", "b"), ("o", "n"))),
-                "hn": cols(self.hn, (("d", "s", "ch", "h"), ("o", "n"))),
+                "hn": cols(self.hn, (("d", "s", "ch", "h"), ("o", "n", "q"))),
                 "hu": cols({k: len(v) for k, v in self.hu.items()}, (("d", "s", "ch", "h"), ("u",))),
                 "umb": cols({k: len(v) for k, v in self.umb.items()}, (("m", "s", "ch", "b"), ("u",)))}
 
