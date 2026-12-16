@@ -42,11 +42,70 @@ def _items(detail):
     return []
 
 
+NEW_FIELDS = {"Sales_Rep", "Sales_Rep_Email", "Apex_Updated_At"}   # added with the NJ changes; skipped until they exist in Zoho
+WATERMARK = "Apex_Updated_At"   # Apex's updated_at, kept on each synced record: the next run only asks Apex for newer changes
+OVERLAP = dt.timedelta(hours=1)
+EPOCH = "1970-01-01T00:00:00Z"
+
+
+def _iso(v):
+    """Apex timestamps as one sortable UTC string (YYYY-MM-DDTHH:MM:SSZ)."""
+    if not v:
+        return None
+    try:
+        t = dt.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=dt.timezone.utc)
+        return t.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        return None
+
+
+def _name(v):
+    return _s(v.get("name")) if isinstance(v, dict) else _s(v)
+
+
+def _reps(obj):
+    reps = [r for r in (g(obj, "sales_reps") or []) if isinstance(r, dict)]
+    names = ", ".join(n for n in (_s(r.get("name")) for r in reps) if n) or None
+    email = next((_s(r.get("email")) for r in reps if _s(r.get("email"))), None)
+    return names, email
+
+
 class ApexSync:
     def __init__(self, zoho, api, live=False, since=None):
         self.z, self.api, self.live = zoho, api, live
         self.report = Report()
+        self.forced_since = since   # --from=YYYY-MM-DD: re-import from that date
         self.since = since or (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=config.NJ_LOOKBACK_DAYS()))
+        self._fields = {}
+
+    def has(self, module, field):
+        """Whether a Zoho field exists (new fields are only written once they have been added in Zoho)."""
+        key = (module, field)
+        if key not in self._fields:
+            try:
+                self.z._call("POST", "/coql", json={"select_query": f"select {field} from {module} where id is not null limit 0, 1"})
+                self._fields[key] = True
+            except Exception:
+                self._fields[key] = False
+        return self._fields[key]
+
+    def _keep(self, module, rec):
+        """Drop fields this Zoho org does not have yet."""
+        return {k: v for k, v in rec.items() if k not in NEW_FIELDS or self.has(module, k)}
+
+    def _from(self, module, rows):
+        """Ask Apex only for changes since the newest one already in Zoho (with an hour of overlap)."""
+        if self.forced_since:
+            return self.forced_since.strftime("%Y-%m-%dT%H:%M:%SZ")
+        if not self.has(module, WATERMARK):
+            return None
+        marks = [r.get(WATERMARK) for r in rows if r.get(WATERMARK)]
+        if not marks:
+            return None
+        newest = dt.datetime.strptime(max(marks), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        return (newest - OVERLAP).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     def _new(self, rec):
         rec["Market_State"] = STATE
@@ -76,17 +135,23 @@ class ApexSync:
                     self.report.add(kind, "error", label(rec), code=safe_code(res))
         return new
 
+    def _sel(self, module, base, extra):
+        return ", ".join([base] + [f for f in extra if self.has(module, f)])
+
     def load(self):
-        users = {u["email"].lower(): u["id"] for u in self.z.users() if u.get("email")}
-        uid = users.get(config.NJ_OWNER_EMAIL().lower())
+        users = [u for u in self.z.users() if u.get("email")]
+        self.users = {u["email"].lower(): u["id"] for u in users}
+        uid = self.users.get(config.NJ_OWNER_EMAIL().lower())
         self.owner = {"id": uid} if uid else None
         nj = f"Market_State = '{STATE}'"
-        self.accounts = self.z.coql_all("id, Account_Name, License_number, Apex_Buyer_ID, Phone, Website, Billing_Street, "
-                                        "Billing_City, Billing_Code, Category_Classification, Description", "Accounts", nj)
+        self.accounts = self.z.coql_all(self._sel("Accounts", "id, Account_Name, License_number, Apex_Buyer_ID, Phone, Website, "
+                                        "Billing_Street, Billing_City, Billing_Code, Category_Classification, Description, Owner",
+                                        ["Sales_Rep", "Sales_Rep_Email", WATERMARK]), "Accounts", nj)
         self.acc = {a["Apex_Buyer_ID"]: a for a in self.accounts if a.get("Apex_Buyer_ID")}
-        prods = self.z.coql_all("id, Product_Name, Product_Code, Apex_Product_ID, Unit_Price, Brand, Product_Active, "
-                                "Description", "Products", nj)
-        self.prod = {p["Apex_Product_ID"]: p for p in prods if p.get("Apex_Product_ID")}
+        self.prods = self.z.coql_all(self._sel("Products", "id, Product_Name, Product_Code, Apex_Product_ID, Unit_Price, Brand, "
+                                     "Product_Active, Description, Product_Category, Sub_Category, Flavour, Strain_Type", [WATERMARK]),
+                                     "Products", nj)
+        self.prod = {p["Apex_Product_ID"]: p for p in self.prods if p.get("Apex_Product_ID")}
         cons = self.z.coql_all("id, First_Name, Last_Name, Email, Phone, Account_Name", "Contacts", nj)
         self.con = {self._ckey((c.get("Account_Name") or {}).get("id"), c.get("Email"),
                                " ".join(x for x in (c.get("First_Name"), c.get("Last_Name")) if x)): c for c in cons}
@@ -112,7 +177,8 @@ class ApexSync:
         return self.con[key]
 
     def buyers(self):
-        rows = self.api.all("/buyers", updated_at_from="1970-01-01T00:00:00Z")
+        since = self._from("Accounts", self.accounts)
+        rows = self.api.all("/buyers", updated_at_from=since or EPOCH, with_sales_reps="true")
         by_lic = {mapping.norm(a.get("License_number") or ""): a for a in self.accounts if a.get("License_number")}
         by_name = {mapping.norm(a.get("Account_Name") or ""): a for a in self.accounts}
         creates, updates = [], []
@@ -125,12 +191,20 @@ class ApexSync:
                     "Website": _s(g(b, "website_url")), "Billing_Street": street, "Billing_City": _s(g(b, "city")),
                     "Billing_Code": _s(g(b, "zip")), "Category_Classification": _s(g(b, "buyer_type", "type")),
                     "Description": ("Disabled in Apex. " if g(b, "disabled") else "") + (_s(g(b, "memo")) or "") or None}
-            want = {k: v for k, v in want.items() if v is not None}
+            rep, rep_email = _reps(b)
+            want.update({"Sales_Rep": rep, "Sales_Rep_Email": rep_email, WATERMARK: _iso(g(b, "updated_at"))})
+            rep_user = self.users.get((rep_email or "").lower())
+            if rep_user:   # the Apex sales rep is a Zoho user: they own the dispensary
+                want["Owner"] = {"id": rep_user}
+            want = self._keep("Accounts", {k: v for k, v in want.items() if v is not None})
             name = (_s(g(b, "name")) or f"Apex buyer {bid}")[:200]
             a = self.acc.get(bid) or (by_lic.get(mapping.norm(want.get("License_number", ""))) if want.get("License_number") else None) \
                 or by_name.get(mapping.norm(name))
             if a is None:
-                creates.append((bid, self._new(dict(want, Account_Name=name, Billing_State=STATE, Billing_Country="United States"))))
+                rec = self._new(dict(want, Account_Name=name, Billing_State=STATE, Billing_Country="United States"))
+                if rep_user:
+                    rec["Owner"] = {"id": rep_user}
+                creates.append((bid, rec))
                 continue
             self.acc[bid] = a
             diff = _changed(a, want)
@@ -144,7 +218,8 @@ class ApexSync:
                 self.acc[bid] = dict(rec, id=new[bid])
 
     def products(self):
-        rows = self.api.all("/products", updated_at_from="1970-01-01T00:00:00Z")
+        since = self._from("Products", self.prods)
+        rows = self.api.all("/products", updated_at_from=since or EPOCH)
         creates, updates = [], []
         for p in rows:
             pid = _s(g(p, "id"))
@@ -153,11 +228,15 @@ class ApexSync:
             cat = (g(p, "category") or {}).get("name") if isinstance(g(p, "category"), dict) else None
             typ = (g(p, "product_type") or {}).get("name") if isinstance(g(p, "product_type"), dict) else None
             brand = (g(p, "brand") or {}).get("name") if isinstance(g(p, "brand"), dict) else None
+            strain = _name(g(p, "cultivar"))
+            flavour = _name(g(p, "flavor")) or strain
             want = {"Product_Name": (_s(g(p, "name")) or f"Apex product {pid}")[:120], "Product_Code": _s(g(p, "product_sku")),
                     "Brand": _s(brand), "Product_Active": True,
+                    "Product_Category": _s(cat), "Sub_Category": _s(typ), "Flavour": flavour,
+                    "Strain_Type": _name(g(p, "cultivar_type")), WATERMARK: _iso(g(p, "updated_at")),
                     "Description": " | ".join(x for x in (f"Category: {cat}" if cat else None, f"Type: {typ}" if typ else None,
                                                           None if g(p, "list_to_buyers", default=True) else "Not listed to buyers") if x) or None}
-            want = {k: v for k, v in want.items() if v is not None}
+            want = self._keep("Products", {k: v for k, v in want.items() if v is not None})
             z = self.prod.get(pid)
             if z is None:
                 creates.append((pid, self._new(dict(want, Apex_Product_ID=pid))))
@@ -184,9 +263,15 @@ class ApexSync:
         return found
 
     def orders(self):
-        rows = self.api.all("/shipping-orders", updated_at_from=self.since.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        since = None
+        if not self.forced_since and self.has("Deals", WATERMARK):
+            marks = self.z.coql_all(f"id, {WATERMARK}", "Deals", f"Market_State = '{STATE}' and {WATERMARK} is not null")
+            since = self._from("Deals", marks)
+        since = since or self.since.strftime("%Y-%m-%dT%H:%M:%SZ")
+        rows = self.api.all("/shipping-orders", updated_at_from=since, with_items="true")
         ids = [_s(g(o, "id")) for o in rows if g(o, "id")]
-        deals = self._existing("Deals", "id, Deal_Name, Stage, Amount, Closing_Date, Account_Name, Apex_Order_ID, Description", ids)
+        deals = self._existing("Deals", self._sel("Deals", "id, Deal_Name, Stage, Amount, Closing_Date, Account_Name, Apex_Order_ID, "
+                                                  "Description", [WATERMARK]), ids)
         sos = self._existing("Sales_Orders", "id, Subject, Status, Purchase_Order, Account_Name, Apex_Order_ID, Description", ids)
         shown = False
         for o in rows:
@@ -194,6 +279,69 @@ class ApexSync:
                 shown = self._order(o, deals, sos, shown)
             except Exception as exc:
                 self.report.add("Order", "error", _s(g(o, "id")), code=safe_code(exc))
+        try:
+            self.samples(rows)
+        except Exception as exc:
+            self.report.add("Sample Drop", "error", "step failed", code=safe_code(exc))
+
+    def samples(self, rows):
+        """Order lines marked as samples in Apex -> the Apex Sample Drops module (one record per line)."""
+        module = "Apex_Sample_Drops"
+        if not self.has(module, "Apex_Item_ID"):
+            return
+        lines = []
+        for o in rows:
+            for it in (_items(o) or []):
+                if isinstance(it, dict) and (g(it, "order_sample") or g(it, "is_sample")):
+                    lines.append((o, it))
+        if not lines:
+            return
+        item_ids = [_s(g(it, "id")) for _, it in lines if g(it, "id")]
+        have = {}
+        for i in range(0, len(item_ids), 50):
+            for r in self.z.coql_all("id, Apex_Item_ID, Quantity, Order_Status, Delivery_Date, Sales_Rep", module,
+                                     f"Apex_Item_ID in ({_quote(item_ids[i:i + 50])})"):
+                have[r["Apex_Item_ID"]] = r
+        creates, updates = [], []
+        for o, it in lines:
+            iid = _s(g(it, "id"))
+            if not iid:
+                continue
+            acc = self.acc.get(_s((g(o, "buyer") or {}).get("id") if isinstance(g(o, "buyer"), dict) else g(o, "buyer_id")))
+            pid = _s(g(it, "product_id"))
+            zp = self.prod.get(pid) or {}
+            rep, _ = _reps(o)
+            pname = _s(g(it, "product_name")) or zp.get("Product_Name") or f"Apex product {pid}"
+            acc_name = (acc or {}).get("Account_Name") or "Unknown buyer"
+            want = {"Apex_Order_ID": _s(g(o, "id")), "Invoice_Number": _s(g(o, "invoice_number")),
+                    "Dispensary": {"id": acc["id"]} if acc and acc.get("id") else None,
+                    "Product": {"id": zp["id"]} if zp.get("id") else None, "Product_Name": pname[:255],
+                    "Category": zp.get("Product_Category"), "Sub_Category": zp.get("Sub_Category"), "Strain": zp.get("Flavour"),
+                    "Quantity": abs(num(g(it, "order_quantity", "quantity"))) or None, "Sample_Size": _s(g(it, "sample_size")),
+                    "Order_Date": str(g(o, "order_date") or "")[:10] or None,
+                    "Delivery_Date": str(g(o, "delivery_date") or "")[:10] or None,
+                    "Order_Status": _name(g(o, "order_status")), "Sales_Rep": rep, WATERMARK: _iso(g(o, "updated_at"))}
+            want = self._keep(module, {k: v for k, v in want.items() if v is not None})
+            z = have.get(iid)
+            if z is None:
+                creates.append((iid, self._new(dict(want, Apex_Item_ID=iid, Name=f"Sample - {acc_name} - {pname}"[:120]))))
+            else:
+                diff = _changed(z, want)
+                if diff:
+                    updates.append((iid, dict(diff, id=z["id"])))
+                else:
+                    self.report.add("Sample Drop", "unchanged", iid)
+        self._write("Sample Drop", module, creates, updates, lambda r: r.get("Name") or r.get("id"))
+
+    def visit_reps(self):
+        """NJ Market Visits get the dispensary's Apex sales rep (Zoho data only, no Apex calls)."""
+        if not self.has("Sample_Drops", "Sales_Rep") or not self.has("Accounts", "Sales_Rep"):
+            return
+        reps = {a["id"]: a.get("Sales_Rep") for a in self.accounts if a.get("Sales_Rep")}
+        visits = self.z.coql_all("id, Name, Account, Sales_Rep", "Sample_Drops", f"Market_State = '{STATE}' and Sales_Rep is null")
+        updates = [(v["id"], {"id": v["id"], "Sales_Rep": reps[(v.get("Account") or {}).get("id")]})
+                   for v in visits if reps.get((v.get("Account") or {}).get("id"))]
+        self._write("Market Visit", "Sample_Drops", [], updates, lambda r: r.get("id"))
 
     def _order(self, o, deals, sos, shown):
         oid = _s(g(o, "id"))
@@ -206,15 +354,15 @@ class ApexSync:
         cancelled = bool(g(o, "cancelled"))
         done = any(w in status.lower() for w in DONE)
         ref = f"AP-{_s(g(o, 'invoice_number')) or oid}"
-        reps = g(o, "sales_reps") or []
-        rep = reps[0].get("name") if reps and isinstance(reps[0], dict) else None
+        rep, _ = _reps(o)
         desc = f"Apex order. Status: {status or 'unknown'}. Payment: {g(o, 'payment_status') or 'unknown'}." + (f" Sales rep: {rep}." if rep else "")
         name = acc.get("Account_Name") or ""
         when = str(g(o, "delivery_date") or g(o, "order_date") or "")[:10] or None
         deal_want = {"Deal_Name": f"{ref} - {name}"[:120], "Account_Name": {"id": acc["id"]},
                      "Stage": "Closed Lost" if cancelled else ("Closed Won" if done else "Negotiation/Review"),
-                     "Amount": round(_money(g(o, "total")), 2), "Closing_Date": when, "Description": desc}
-        deal_want = {k: v for k, v in deal_want.items() if v is not None}
+                     "Amount": round(_money(g(o, "total")), 2), "Closing_Date": when, "Description": desc,
+                     WATERMARK: _iso(g(o, "updated_at"))}
+        deal_want = self._keep("Deals", {k: v for k, v in deal_want.items() if v is not None})
         d = deals.get(oid)
         if d is None:
             rec = self._new(dict(deal_want, Apex_Order_ID=oid, Sync_Source=SOURCE))
@@ -244,6 +392,8 @@ class ApexSync:
             return shown
         detail = self.api.get(f"/shipping-orders/{oid}")
         detail = detail.get("order", detail.get("data", detail)) if isinstance(detail, dict) else detail
+        if not _items(detail) and _items(o):
+            detail = dict(detail or {}, items=_items(o))
         items = _items(detail)
         con = self._contact(acc, detail) if isinstance(detail, dict) else None
         if con and con.get("id") and d.get("id") and "Contact_Name" not in d:
@@ -285,7 +435,7 @@ class ApexSync:
         if not self.owner:
             self.report.add("Setup", "error", "NJ owner is not a Zoho user", code="NJ_OWNER_EMAIL")
             return self.report
-        for step in (self.buyers, self.products, self.orders):
+        for step in (self.buyers, self.products, self.orders, self.visit_reps):
             try:
                 step()
             except Exception as exc:
