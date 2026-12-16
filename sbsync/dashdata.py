@@ -48,6 +48,7 @@ class Builder:
           in the dataset; history starts at the dataset base date or the store's first sale)
       hu  day, store, channel, hour -> distinct customers who bought in that hour
       umb distinct customers per month, store, channel, band (channel 9 = all)
+      ud  distinct customers per day, store, channel (channel 9 = all)
       um / uw  distinct customers per month / per week (Monday day number), store, channel
                (channel 9 = all order types together)
     combo = (category, sub-category, brand). Returns count as -1 order."""
@@ -61,7 +62,7 @@ class Builder:
         self._combo = {}
         self._prod = {}
         self.t, self.o, self.c, self.ob, self.os, self.ho, self.hc = {}, {}, {}, {}, {}, {}, {}
-        self.um, self.uw = {}, {}
+        self.um, self.uw, self.ud = {}, {}, {}
         self.sz, self.hn, self.umb, self.hu = {}, {}, {}, {}
         self._seen = set()
 
@@ -154,6 +155,7 @@ class Builder:
                 for c in (ch, 9):
                     self.um.setdefault((m, s, c), set()).add(cid)
                     self.uw.setdefault((d - day.weekday(), s, c), set()).add(cid)
+                    self.ud.setdefault((d, s, c), set()).add(cid)
                     self.umb.setdefault((m, s, c, band), set()).add(cid)
                 self.hu.setdefault((d, s, ch, hr), set()).add(cid)
                 if (s, cid) not in self._seen:
@@ -184,6 +186,7 @@ class Builder:
                 "hc": cols(self.hc, (("d", "s", "ch", "h", "c"), ("n", "o"))),
                 "um": cols({k: len(v) for k, v in self.um.items()}, (("m", "s", "ch"), ("u",))),
                 "uw": cols({k: len(v) for k, v in self.uw.items()}, (("w", "s", "ch"), ("u",))),
+                "ud": cols({k: len(v) for k, v in self.ud.items()}, (("d", "s", "ch"), ("u",))),
                 "sz": cols(self.sz, (("d", "s", "ch", "b"), ("o", "n"))),
                 "hn": cols(self.hn, (("d", "s", "ch", "h"), ("o", "n", "q"))),
                 "hu": cols({k: len(v) for k, v in self.hu.items()}, (("d", "s", "ch", "h"), ("u",))),
