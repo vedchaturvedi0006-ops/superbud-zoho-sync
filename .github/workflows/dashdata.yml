@@ -2,13 +2,18 @@ name: Retail Analytics dashboard data
 
 on:
   schedule:
-    - cron: "17 11 * * *"      # daily, 4:17 AM Arizona time
-  workflow_dispatch:
+    - cron: "*/15 * * * *" # every 15 minutes: downloads this month + last month, older months from cache
+    - cron: "17 11 * * *"  # daily, 4:17 AM Arizona time: full reload of all history (refreshes the cache)
+  workflow_dispatch: # also started by cron-job.org (GitHub can delay scheduled runs)
     inputs:
       from_date:
         description: "First sales day to include (YYYY-MM-DD)"
         type: string
         default: "2025-01-01"
+      full:
+        description: "Download all history again instead of using the month cache"
+        type: boolean
+        default: false
 
 concurrency:
   group: retail-dashboard-data
@@ -28,6 +33,12 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Restore month cache (encrypted)
+        uses: actions/cache/restore@v4
+        with:
+          path: .dashcache
+          key: dashcache-v1-${{ github.run_id }}
+          restore-keys: dashcache-v1-
       - name: Dutchie sales -> Zoho Dashboard Data
         env:
           ZOHO_CLIENT_ID: ${{ secrets.ZOHO_CLIENT_ID }}
@@ -38,5 +49,13 @@ jobs:
           DUTCHIE_KEY_DOWNTOWN: ${{ secrets.DUTCHIE_KEY_DOWNTOWN }}
           DUTCHIE_KEY_EASTSIDE: ${{ secrets.DUTCHIE_KEY_EASTSIDE }}
           RETAIL_TIMEZONE: ${{ vars.RETAIL_TIMEZONE || 'America/Phoenix' }}
-          QUIET_OUTPUT: "true"       # public logs: counts only, no names or money
-        run: python -m sbsync dashdata --live --from=${{ inputs.from_date || '2025-01-01' }}
+          DASH_CACHE_DIR: .dashcache
+          QUIET_OUTPUT: "true" # public logs: counts only, no names or money
+          FULL: ${{ (github.event.schedule == '17 11 * * *' || inputs.full) && '--full' || '' }}
+        run: python -m sbsync dashdata --live --from=${{ inputs.from_date || '2025-01-01' }} $FULL
+      - name: Save month cache (only when it changed)
+        if: success() && hashFiles('.dashcache/*.bin') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .dashcache
+          key: dashcache-v1-${{ hashFiles('.dashcache/*.bin') }}
