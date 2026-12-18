@@ -371,7 +371,7 @@ def main(argv):
     if cmd == "dashdata":
         from .dashdata import cmd as dash_cmd
         frm = next((a.split("=", 1)[1] for a in rest if a.startswith("--from=") and a.split("=", 1)[1]), None)
-        return dash_cmd("--live" in rest, frm)
+        return dash_cmd("--live" in rest, frm, "--full" in rest)
     if cmd == "run":
         return cmd_run("--live" in rest)
     if cmd == "schema" and rest:
