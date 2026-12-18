@@ -7,11 +7,19 @@ updates every chart at once - like the Power BI report.
 
 Dataset: pre-summarised tables (see Builder), JSON -> gzip -> base64 -> 32,000-character text fields.
 Nothing is ever deleted: records are reused by Chunk_Seq, unused ones are blanked.
+
+Month cache (for the 15-minute refresh): finished months - everything before last month - are kept
+in DASH_CACHE_DIR, trimmed to the fields the Builder reads and encrypted with a key derived from
+ZOHO_CLIENT_SECRET (the repository is public; its Actions cache must not hold readable sales).
+A normal run downloads only this month and last month and replays the rest from the cache, so the
+dataset is built exactly as before. A --full run downloads everything and rewrites the cache.
 """
 import base64
 import datetime as dt
 import gzip
+import hashlib
 import json
+import os
 from zoneinfo import ZoneInfo
 
 from . import config
@@ -24,6 +32,69 @@ FIELDS = ["Data_Chunk"] + [f"Data_Chunk_{i}" for i in range(2, 11)]
 FIELD_LEN = 32000
 CH = {"In_Store_Sales": 0, "Pickup_Sales": 1, "Delivery_Sales": 2}
 GRAMS = {"g": 1.0, "gram": 1.0, "grams": 1.0, "mg": 0.001, "oz": 28.3495, "ounce": 28.3495, "lb": 453.592, "lbs": 453.592}
+
+
+# ------------------------------------------------------------------ month cache --
+# Every field name the Builder (and retail.g / local_time / channel) may read. g() also matches
+# names case-insensitively, so trimming compares lower-case names.
+TX_KEYS = {k.lower() for k in (
+    "isVoid", "voidDate", "isReturn", "customerId", "items",
+    "transactionDateLocalTime", "transactionDateLocal", "transactionDate", "transactionDateUTC", "checkInDate",
+    "orderType", "orderSource", "orderMethod", "wasPreOrdered")}
+ITEM_KEYS = {k.lower() for k in ("quantity", "totalPrice", "totalDiscount", "unitCost", "productId", "category", "brandName")}
+
+
+def slim(txs):
+    """Keep only what the Builder reads (drops names, addresses, notes and other details)."""
+    out = []
+    for tx in txs or []:
+        if not isinstance(tx, dict):
+            continue
+        t = {k: v for k, v in tx.items() if k.lower() in TX_KEYS}
+        for k in [k for k in t if k.lower() == "items"]:
+            t[k] = [{a: b for a, b in it.items() if a.lower() in ITEM_KEYS} for it in (t[k] or []) if isinstance(it, dict)]
+        out.append(t)
+    return out
+
+
+class MonthCache:
+    """Encrypted per-store, per-month files of trimmed Dutchie sales."""
+
+    def __init__(self, folder, secret):
+        self.folder = folder
+        self.box = None
+        if folder and secret:
+            from cryptography.fernet import Fernet
+            key = hashlib.sha256(("retail-dashboard-cache:" + secret).encode()).digest()
+            self.box = Fernet(base64.urlsafe_b64encode(key))
+            os.makedirs(folder, exist_ok=True)
+
+    def _path(self, store, first_day):
+        return os.path.join(self.folder, f"{store}-{first_day.isoformat()}.bin")
+
+    def load(self, store, first_day):
+        if not self.box:
+            return None
+        try:
+            with open(self._path(store, first_day), "rb") as fh:
+                return json.loads(gzip.decompress(self.box.decrypt(fh.read())))
+        except Exception:  # missing, from an older key, or damaged: download again
+            return None
+
+    def save(self, store, first_day, txs):
+        if not self.box:
+            return
+        data = self.box.encrypt(gzip.compress(json.dumps(txs, separators=(",", ":")).encode(), 6))
+        tmp = self._path(store, first_day) + ".tmp"
+        with open(tmp, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, self._path(store, first_day))
+
+
+def closed_before(now_local):
+    """First day of last month: months starting before it are finished and safe to cache."""
+    first = now_local.date().replace(day=1)
+    return (first - dt.timedelta(days=1)).replace(day=1)
 
 
 def grams_per_unit(p):
@@ -228,12 +299,13 @@ def write(zoho, records, version):
     return len(creates), len(updates), out
 
 
-def cmd(live=False, since=None):
+def cmd(live=False, since=None, full=False):
     from .zoho import Zoho
     base = dt.date.fromisoformat(since or config.get("DASH_FROM", "2025-01-01"))
     b = Builder(base)
     # today in Arizona: that day is still in progress, so projections leave it out
     b.asof = dt.datetime.now(ZoneInfo(config.get("RETAIL_TIMEZONE", "America/Phoenix"))).date()
+    cache = MonthCache(config.get("DASH_CACHE_DIR"), config.get("ZOHO_CLIENT_SECRET"))
     errors = 0
     for code, label, client in configured_stores():
         try:
@@ -245,9 +317,20 @@ def cmd(live=False, since=None):
             start = dt.datetime(base.year, base.month, base.day, tzinfo=tz).astimezone(dt.timezone.utc)
             end = dt.datetime.now(dt.timezone.utc)
             n0 = len(b.t)
-            for a, z, _, _ in month_ranges(start, end, tz):
-                b.add_store(label, client.transactions(a, z), products, tz)
-            print(f"{code}: {len(b.t) - n0} rows")
+            cutoff = closed_before(end.astimezone(tz))
+            hits = fetched = 0
+            for a, z, first_day, _ in month_ranges(start, end, tz):
+                finished = first_day < cutoff
+                txs = None if full or not finished else cache.load(code, first_day)
+                if txs is None:
+                    txs = slim(client.transactions(a, z))
+                    fetched += 1
+                    if finished:
+                        cache.save(code, first_day, txs)
+                else:
+                    hits += 1
+                b.add_store(label, txs, products, tz)
+            print(f"{code}: {len(b.t) - n0} rows ({fetched} months downloaded, {hits} from cache)")
         except ApiError as exc:
             errors += 1
             print(f"{code}: Dutchie error HTTP {exc.status}")
