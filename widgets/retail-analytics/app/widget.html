@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retail Analytics</title>
+<script src="https://live.zwidgets.com/js-sdk/1.2/ZohoEmbededAppSDK.min.js"></script>
+<style>
+  :root { --bg:#f4f5f2; --card:#fff; --ink:#1d2a26; --mute:#6b7772; --line:#e2e6e2; --acc:#1f6f5c; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:center; gap:16px; padding:10px 16px; background:#16352d; color:#fff; }
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  header .meta { margin-left:auto; font-size:12px; opacity:.8; }
+  nav { display:flex; gap:2px; padding:0 16px; background:#16352d; overflow-x:auto; }
+  nav button { background:none; border:0; color:#cfe0da; padding:8px 12px; cursor:pointer; font:inherit; white-space:nowrap; border-bottom:3px solid transparent; }
+  nav button.on { color:#fff; border-bottom-color:#d4b04c; font-weight:600; }
+  .filters { display:flex; flex-wrap:wrap; gap:8px; padding:10px 16px; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  .f { position:relative; }
+  .f > button { min-width:150px; text-align:left; background:#fff; border:1px solid #cfd6d2; border-radius:6px; padding:6px 28px 6px 9px; font:inherit; cursor:pointer; }
+  .f > button small { display:block; color:var(--mute); font-size:10px; text-transform:uppercase; letter-spacing:.04em; }
+  .f > button:after { content:"▾"; position:absolute; right:9px; top:14px; color:var(--mute); }
+  .f .pop { display:none; position:absolute; top:100%; left:0; margin-top:4px; background:#fff; border:1px solid #cfd6d2; border-radius:6px; box-shadow:0 6px 18px rgba(0,0,0,.12); width:270px; max-height:360px; overflow:auto; padding:6px; z-index:20; }
+  .f.open .pop { display:block; }
+  .pop input[type=search] { width:100%; padding:5px 7px; margin-bottom:4px; border:1px solid #cfd6d2; border-radius:4px; font:inherit; }
+  .pop label { display:flex; gap:6px; align-items:center; padding:3px 4px; cursor:pointer; border-radius:4px; }
+  .pop label:hover { background:#f1f4f2; }
+  .pop .sub { padding-left:20px; }
+  .pop .acts { display:flex; gap:8px; padding:4px; border-bottom:1px solid var(--line); margin-bottom:4px; }
+  .pop .acts a { color:var(--acc); cursor:pointer; font-size:12px; }
+  .dates { display:flex; gap:6px; align-items:end; }
+  .dates label { font-size:10px; color:var(--mute); text-transform:uppercase; display:flex; flex-direction:column; gap:2px; }
+  .dates input, .dates select { font:inherit; padding:5px 6px; border:1px solid #cfd6d2; border-radius:6px; }
+  .reset { margin-left:auto; align-self:center; background:none; border:1px solid #cfd6d2; border-radius:6px; padding:6px 10px; cursor:pointer; font:inherit; }
+  main { padding:14px 16px 40px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:12px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .kpi b { display:block; font-size:20px; font-weight:600; margin-top:2px; }
+  .kpi span { color:var(--mute); font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:12px; }
+  .card h2 { font-size:14px; margin:0 0 8px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:1000px) { .grid2 { grid-template-columns:1fr; } }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; margin-bottom:4px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+  svg text { font-family:inherit; }
+  .chart { width:100%; overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:12px; }
+  th, td { padding:5px 8px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+  th { position:sticky; top:0; background:#f6f8f6; font-weight:600; z-index:1; }
+  th:first-child, td:first-child { text-align:left; }
+  tr.total td { font-weight:700; border-top:2px solid #b9c4be; }
+  tr.l0 td:first-child { font-weight:600; }
+  tr.l1 td:first-child { padding-left:24px; }
+  tr.l2 td:first-child { padding-left:42px; color:#44524c; }
+  .tog { cursor:pointer; user-select:none; display:inline-block; width:14px; color:var(--acc); }
+  .tablewrap { max-height:560px; overflow:auto; }
+  .status { padding:60px 20px; text-align:center; color:var(--mute); font-size:14px; }
+  .tip { position:fixed; pointer-events:none; background:#16352d; color:#fff; padding:6px 8px; border-radius:5px; font-size:12px; display:none; z-index:50; }
+  .note { color:var(--mute); font-size:11px; margin-top:6px; }
+  td.neg { color:#b5523b; }
+  .go { cursor:pointer; transition:box-shadow .15s, border-color .15s; }
+  .go:hover { border-color:#1f6f5c; box-shadow:0 2px 10px rgba(31,111,92,.18); }
+  .go .more { float:right; font-size:11px; color:var(--acc); font-weight:400; }
+  .kpi small { display:block; font-size:11px; margin-top:2px; color:var(--mute); }
+  .up { color:#1f7a4c !important; } .down { color:#b5523b !important; }
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  @media (max-width:1200px) { .grid3 { grid-template-columns:1fr 1fr; } }
+  .proj { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  .proj .kpi b { font-size:24px; }
+  .bar { height:6px; background:#e7ece9; border-radius:3px; margin-top:8px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:#1f6f5c; }
+  .heat td { text-align:center; padding:4px 3px; font-size:11px; }
+  .exports { display:flex; gap:6px; align-self:center; }
+  .exports button { background:#16352d; color:#fff; border:0; border-radius:6px; padding:7px 11px; cursor:pointer; font:inherit; }
+  .exports button.alt { background:#d4b04c; color:#16352d; }
+  .print-head { display:none; }
+  .refreshbar { display:flex; gap:14px; align-items:center; padding:7px 16px; background:#fbf6e6; border-bottom:1px solid #eadfb8; font-size:12px; color:#4a4227; }
+  .refreshbar b { color:#16352d; }
+  .backbtn { position:fixed; left:16px; bottom:16px; z-index:30; background:#16352d; color:#fff; border:0; border-radius:20px; padding:9px 16px; font:inherit; font-weight:600; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.25); }
+  .backbtn:hover { background:#1f6f5c; }
+  table.azr { width:auto; min-width:720px; font-size:12.5px; border:1px solid #9bb1c9; }
+  table.azr th { background:#1f4e79; color:#fff; text-align:center; white-space:normal; line-height:1.25; vertical-align:bottom; border:1px solid #9bb1c9; position:static; }
+  table.azr th.lbl { background:#bdd7ee; color:#1f2d3d; text-align:left; }
+  table.azr td { border-left:1px solid #d6e0ea; }
+  table.azr td:nth-child(2) { text-align:left; }
+  table.azr tr.st td.state { font-weight:700; text-align:center; width:42px; }
+  table.azr tr.grp td { background:#1f4e79; color:#fff; font-weight:700; }
+  table.azr tr.gap td { background:#9dc3e6; height:8px; padding:0; border:0; }
+  table.azr tr.all td { background:#548235; color:#fff; font-weight:700; }
+  table.azr td.wk { background:#f7fafd; }
+  .seg { display:inline-flex; border:1px solid #cfd6d2; border-radius:6px; overflow:hidden; font-weight:400; }
+  .seg button, .seg select { background:#fff; border:0; padding:3px 9px; font:inherit; font-size:12px; cursor:pointer; color:#1d2a26; }
+  .seg button.on { background:#16352d; color:#fff; }
+  .mpill { display:inline-block; color:#fff; border-radius:10px; padding:1px 9px; font-weight:600; font-size:11px; }
+  b.int, .int { font-weight:800; } tr.l0 td:first-child { font-weight:500; } tr.l0 td:first-child b.int { font-weight:800; }
+  .bandbar { display:flex; height:14px; border-radius:4px; overflow:hidden; margin:6px 0 8px; }
+  @media print {
+    @page { size:landscape; margin:10mm; }
+    body { background:#fff; }
+    header, nav, .filters, .tip, .seg { display:none !important; }
+    iframe { height:auto !important; min-height:900px; }
+    .refreshbar { display:flex !important; border:0; padding:2px 0; background:none; }
+    .print-head { display:block; margin:0 0 10px; font-size:12px; color:#333; }
+    .print-head h1 { font-size:18px; margin:0 0 4px; }
+    main { padding:0; }
+    .card, .kpi { break-inside:avoid; box-shadow:none; }
+    .tablewrap { max-height:none !important; overflow:visible !important; }
+    tr[style*="display:none"], tr[style*="display: none"] { display:table-row !important; }
+    .chart { overflow:visible !important; }
+    .go .more { display:none; }
+    .backbtn { display:none !important; }
+    * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+    body { font-size:11px; }
+    .grid2 { grid-template-columns:1fr 1fr !important; gap:8px !important; }
+    .grid3 { grid-template-columns:1fr 1fr 1fr !important; gap:8px !important; }
+    .proj { grid-template-columns:1fr 1fr !important; }
+    .card { padding:8px; margin-bottom:8px; }
+    .card h2 { font-size:12px; margin-bottom:4px; }
+    .chart svg { width:100% !important; height:auto !important; }
+    .legend { font-size:10px; }
+    table { font-size:9.5px; } th, td { padding:3px 5px; }
+    /* PDF: data only, no on-screen instructions or helper notes */
+    .note, .more, .tog, .seg, .bandbar + .note, #mtdN, .reset, .exports, .status { display:none !important; }
+    .print-head { font-size:11px; }
+  }
+</style>
+</head>
+<body>
+<header><h1>Retail Analytics</h1><div class="meta" id="meta">Loading…</div></header>
+<div class="refreshbar" id="refreshbar"></div>
+<nav id="tabs"></nav>
+<div class="filters" id="filters"></div>
+<button id="backBtn" class="backbtn" style="display:none"></button>
+<div class="print-head" id="printhead"></div>
+<main id="main"><div class="status">Loading sales data…</div></main>
+<div class="tip" id="tip"></div>
+<script>
+"use strict";
+const COLORS = {"Earth's Healing - Benson":"#1f6f5c","Earth's Healing - River":"#d4b04c","D2 - Downtown":"#3b6ea5","D2 - Eastside":"#b5523b"};
+const EXTRA = ["#7a5ea8","#4a9a9a","#9a7a4a","#5a7a3a"];
+const CHANNELS = ["In-store","Pickup","Delivery"];
+const BTYPES = ["Internal (INT)", "White label (WL)", "External"];
+const catType = name => /^\s*INT\b/i.test(name) ? 0 : /^\s*WL\b/i.test(name) ? 1 : 2;
+const WEEKDAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const PAGES = [
+  ["sum", "Summary"], ["net", "Net Revenue"], ["wnet", "Weekly Net Revenue"], ["roa", "Revenue / Orders / AOS"],
+  ["wroa", "Weekly Revenue / Orders / AOS"], ["rac", "Revenue / ASP / Customers / AOS"],
+  ["wrac", "Weekly Revenue / ASP / Customers / AOS"], ["cat", "Category Detail"], ["hour", "Hourly Sales"],
+  ["mtd", "Month-to-date Comparison"], ["size", "Order Size Bands"], ["azwk", "AZ Weekly Sales"], ["mkt", "Marketing"]
+];
+const BANNER_URL = "https://lustrous-blancmange-f4aa63.netlify.app/";
+const BANDS = ["$0 – $30", "$31 – $45", "$46+"];
+const BAND_COL = ["#7fb3a3", "#d4b04c", "#16352d"];
+// one colour per calendar month (Jan..Dec), used wherever months are compared
+const MCOL = ["#3b6ea5","#7a5ea8","#2e9c8f","#5a8f29","#c8a12b","#d9822b","#b5523b","#c2417a","#8a4fbf","#4a7fc1","#6b8e23","#1f6f5c"];
+const monthPill = mo => '<span class="mpill" style="background:' + MCOL[mo % 12] + '">' + MON[mo % 12] + " " + Math.floor(mo / 12) + "</span>";
+let mtdN = 6, mtdDay = null, azWd = 2, azN = 3;
+// AZ weekly sales report: row names and groups (Earth's Healing South / North = Benson / River)
+const AZ_GROUPS = [
+  { name:"AZ Total", rows:[["Earth's Healing - Benson", "Earth's Healing - South"], ["Earth's Healing - River", "Earth's Healing - North"]] },
+  { name:"AZ-D2 Total", rows:[["D2 - Eastside", "D2 Eastside"], ["D2 - Downtown", "D2 Downtown"]] }];
+let D = null, S = null, page = "sum";
+const $ = s => document.querySelector(s);
+const money = v => (v < 0 ? "-" : "") + "$" + Math.abs(v).toLocaleString(undefined, {maximumFractionDigits:0});
+const money2 = v => "$" + v.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+const kfmt = v => Math.abs(v) >= 1e6 ? "$" + (v/1e6).toFixed(2) + "M" : Math.abs(v) >= 1e3 ? "$" + (v/1e3).toFixed(1) + "K" : "$" + v.toFixed(0);
+const num = v => v.toLocaleString(undefined, {maximumFractionDigits:0});
+const pct = v => isFinite(v) ? (v*100).toFixed(1) + "%" : "–";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ------------------------------------------------------------------ data load
+async function loadRecords() {
+  const out = [];
+  for (let pg = 1; pg < 20; pg++) {
+    const r = await ZOHO.CRM.API.getAllRecords({Entity:"Dashboard_Data", sort_order:"asc", per_page:200, page:pg});
+    const rows = (r && r.data) || [];
+    out.push(...rows);
+    if (!r || !r.info || !r.info.more_records) break;
+  }
+  return out;
+}
+async function unpack(text) {
+  const bin = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+  const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return JSON.parse(await new Response(stream).text());
+}
+async function load() {
+  const recs = await loadRecords();
+  const live = recs.filter(r => r.Dataset_Version);
+  if (!live.length) throw new Error("No dashboard data yet. The data job has not finished its first run.");
+  const ver = live.map(r => r.Dataset_Version).sort().pop();
+  const parts = live.filter(r => r.Dataset_Version === ver).sort((a, b) => a.Chunk_Seq - b.Chunk_Seq);
+  const fields = ["Data_Chunk"].concat([2,3,4,5,6,7,8,9,10].map(i => "Data_Chunk_" + i));
+  const text = parts.map(r => fields.map(f => r[f] || "").join("")).join("");
+  return prepare(await unpack(text));
+}
+function prepare(d) {
+  const base = new Date(d.base + "T00:00:00Z");
+  let maxDay = 0; for (const x of d.t.d) if (x > maxDay) maxDay = x;
+  d.dates = [];
+  for (let i = 0; i <= maxDay; i++) d.dates.push(new Date(base.getTime() + i * 864e5));
+  d.wd = d.dates.map(x => (x.getUTCDay() + 6) % 7);               // 0 = Monday
+  d.week = d.dates.map((x, i) => i - d.wd[i]);                      // day number of that week's Monday
+  d.month = d.dates.map(x => x.getUTCFullYear() * 12 + x.getUTCMonth());
+  d.iso = d.dates.map(x => x.toISOString().slice(0, 10));
+  d.storeColor = d.stores.map((s, i) => COLORS[s] || EXTRA[i % EXTRA.length]);
+  d.catSubs = d.cats.map(() => new Set());
+  d.k.c.forEach((c, i) => d.catSubs[c].add(d.k.s[i]));
+  d.totalOrders = d.o.o.reduce((a, b) => a + b, 0);
+  // last complete day: the data job runs early morning, so the run day itself is partial
+  const asof = d.asof ? Math.round((new Date(d.asof + "T00:00:00Z") - base) / 864e5) : maxDay + 1;
+  d.lastFull = Math.min(maxDay, asof - 1); d.lastDay = Math.min(maxDay, asof);
+  d.base0 = base;
+  return d;
+}
+const dayDate = i => new Date(D.base0.getTime() + i * 864e5);
+const dayIndex = iso => Math.round((new Date(iso + "T00:00:00Z") - D.base0) / 864e5);
+
+// --------------------------------------------------------------- filter state
+function defaultState() {
+  const last = D.iso[Math.max(0, D.lastDay)];
+  const from = new Date(D.dates[Math.max(0, D.lastDay)]); from.setUTCDate(1); from.setUTCMonth(from.getUTCMonth() - 5);
+  return { stores:new Set(D.stores.map((_, i) => i)), ch:new Set([0,1,2]), cats:null, subs:null, brands:null, btype:null,
+           wd:new Set([0,1,2,3,4,5,6]), from:from.toISOString().slice(0,10), to:last };
+}
+function ctx(range) {
+  let fromI, toI;
+  if (range) { fromI = range[0]; toI = range[1]; }
+  else {
+    fromI = Math.max(0, dayIndex(S.from)); toI = Math.min(D.dates.length - 1, D.lastDay, dayIndex(S.to));
+  }
+  // effective category set: category filter combined with the internal / external filter
+  let cats = S.cats ? new Set(S.cats) : null;
+  if (S.btype) { cats = new Set(D.cats.map((n, c) => c).filter(c => S.btype.has(catType(D.cats[c])) && (!S.cats || S.cats.has(c)))); }
+  const prodF = !!(cats || S.subs || S.brands);
+  const comboOk = prodF ? D.k.c.map((c, i) => (!cats || cats.has(c)) && (!S.subs || S.subs.has(D.k.s[i])) && (!S.brands || S.brands.has(D.k.b[i]))) : null;
+  const dayOk = d => d >= fromI && d <= toI && d < D.dates.length && S.wd.has(D.wd[d]);
+  const rowOk = (d, s, ch) => dayOk(d) && S.stores.has(s) && S.ch.has(ch);
+  const mode = !prodF ? "all" : (cats && !S.subs && !S.brands) ? "cat" : (S.brands && !cats && !S.subs) ? "brand"
+             : (S.subs && !S.brands) ? "sub" : "combo";
+  return { fromI, toI, prodF, comboOk, dayOk, rowOk, mode, cats };
+}
+const newB = () => ({ net:0, orders:0, units:0, cost:0, disc:0, fNet:0, fG:0, cust:0 });
+// Orders are exact for: no product filter, or a filter on only one of category / brand / sub-category
+// (a sub-category filter may also narrow categories). Mixed brand + category filters count the orders
+// that contain a matching category-brand-sub-category combination.
+function ordersFor(C, add) {
+  if (C.mode === "all") { const O = D.o; for (let i = 0; i < O.d.length; i++) if (C.rowOk(O.d[i], O.s[i], O.ch[i])) add(O.d[i], O.s[i], O.o[i]); }
+  else if (C.mode === "cat") { const X = D.c; for (let i = 0; i < X.d.length; i++) if (C.cats.has(X.c[i]) && C.rowOk(X.d[i], X.s[i], X.ch[i])) add(X.d[i], X.s[i], X.o[i]); }
+  else if (C.mode === "brand") { const X = D.ob; for (let i = 0; i < X.d.length; i++) if (S.brands.has(X.b[i]) && C.rowOk(X.d[i], X.s[i], X.ch[i])) add(X.d[i], X.s[i], X.o[i]); }
+  else if (C.mode === "sub") { const X = D.os; for (let i = 0; i < X.d.length; i++) if (S.subs.has(X.x[i]) && C.rowOk(X.d[i], X.s[i], X.ch[i])) add(X.d[i], X.s[i], X.o[i]); }
+}
+function aggregate(key, opts = {}) {
+  const C = ctx(opts.range), T = D.t, map = new Map();
+  const get = k => { let b = map.get(k); if (!b) map.set(k, b = newB()); return b; };
+  for (let i = 0; i < T.d.length; i++) {
+    const d = T.d[i], s = T.s[i];
+    if (!C.rowOk(d, s, T.ch[i])) continue;
+    const k = T.k[i]; if (C.comboOk && !C.comboOk[k]) continue;
+    const b = get(key(d, s));
+    b.net += T.n[i] / 100; b.units += T.q[i] / 100; b.cost += T.co[i] / 100; b.disc += T.x[i] / 100;
+    if (opts.flower !== undefined && D.k.c[k] === opts.flower) { b.fNet += T.n[i] / 100; b.fG += T.g[i] / 10; }
+    if (C.mode === "combo") b.orders += T.o[i];
+  }
+  ordersFor(C, (d, s, o) => { const b = map.get(key(d, s)); if (b) b.orders += o; });
+  return map;
+}
+// distinct customers per period and store, for the selected order types (all types together = exact)
+function customers(weekly, period, store) {
+  const key = weekly ? "w" : "m";
+  if (!D.__u) D.__u = {};
+  if (!D.__u[key]) { const U = weekly ? D.uw : D.um, f = weekly ? U.w : U.m, m = new Map();
+    for (let i = 0; i < f.length; i++) m.set((f[i] * 16 + U.s[i]) * 10 + U.ch[i], U.u[i]); D.__u[key] = m; }
+  const m = D.__u[key], k = (period * 16 + store) * 10;
+  if (S.ch.size === 3) return m.get(k + 9) || 0;
+  let n = 0; S.ch.forEach(c => n += m.get(k + c) || 0); return n;
+}
+
+// ------------------------------------------------------------------ filters UI
+function multi(id, label, items, getSet, setSet, opts = {}) {
+  const wrap = document.createElement("div"); wrap.className = "f"; wrap.id = "f-" + id;
+  const btn = document.createElement("button");
+  const pop = document.createElement("div"); pop.className = "pop";
+  const summary = () => {
+    const s = getSet(); const n = items.filter(it => !it.sub).length;
+    const cnt = s ? [...s].length : n;
+    return !s || cnt === n ? "All" : cnt === 1 ? (items.find(it => s.has(it.v)) || {}).t || "1 selected" : cnt + " selected";
+  };
+  const render = () => {
+    btn.innerHTML = "<small>" + esc(label) + "</small>" + nm(summary());
+    const s = getSet(), q = (pop.querySelector("input[type=search]") || {}).value || "";
+    let html = (opts.search ? '<input type="search" placeholder="Search…" value="' + esc(q) + '">' : "") +
+      '<div class="acts"><a data-a="all">Select all</a><a data-a="none">Clear</a>' + (opts.only ? "" : "") + "</div>";
+    for (const it of items) {
+      if (q && !it.t.toLowerCase().includes(q.toLowerCase())) continue;
+      html += '<label class="' + (it.sub ? "sub" : "") + '"><input type="checkbox" data-v="' + it.v + '"' +
+        (!s || s.has(it.v) ? " checked" : "") + "> " + nm(it.t) + "</label>";
+    }
+    const focus = document.activeElement && document.activeElement.type === "search";
+    pop.innerHTML = html;
+    if (focus) { const i = pop.querySelector("input[type=search]"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+  };
+  btn.onclick = e => { e.stopPropagation(); document.querySelectorAll(".f.open").forEach(x => x !== wrap && x.classList.remove("open")); wrap.classList.toggle("open"); render(); };
+  pop.onclick = e => e.stopPropagation();
+  pop.oninput = e => { if (e.target.type === "search") render(); };
+  pop.onchange = e => {
+    if (e.target.type !== "checkbox") return;
+    const all = items.map(it => it.v);
+    const s = new Set(getSet() || all); const v = +e.target.dataset.v;
+    e.target.checked ? s.add(v) : s.delete(v);
+    setSet(s.size === all.length ? null : s); render(); refresh();
+  };
+  pop.addEventListener("click", e => {
+    const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+    setSet(a === "all" ? null : new Set()); render(); refresh();
+  });
+  wrap.append(btn, pop); wrap.render = render; render();
+  return wrap;
+}
+function buildFilters() {
+  const F = $("#filters"); F.innerHTML = "";
+  const storeItems = D.stores.map((s, i) => ({v:i, t:s}));
+  F.append(multi("store", "Location", storeItems, () => S.stores.size === D.stores.length ? null : S.stores,
+                 s => S.stores = s || new Set(D.stores.map((_, i) => i))));
+  F.append(multi("ch", "Order type", CHANNELS.map((t, i) => ({v:i, t})), () => S.ch.size === 3 ? null : S.ch,
+                 s => S.ch = s || new Set([0,1,2])));
+  F.append(multi("bt", "Internal / External", BTYPES.map((t, i) => ({v:i, t})), () => S.btype, s => { S.btype = s && s.size === 3 ? null : s; }));
+  const catItems = D.cats.map((c, i) => ({v:i, t:c})).sort((a, b) => a.t.localeCompare(b.t));
+  F.append(multi("cat", "Category", catItems, () => S.cats, s => { S.cats = s; S.subs = null; rebuildSub(); }));
+  F.append(subFilter());
+  const brandItems = D.brands.map((b, i) => ({v:i, t:b})).sort((a, b) => a.t.localeCompare(b.t));
+  F.append(multi("brand", "Brand", brandItems, () => S.brands, s => S.brands = s, {search:true}));
+  F.append(multi("wd", "Weekday", WEEKDAYS.map((t, i) => ({v:i, t})), () => S.wd.size === 7 ? null : S.wd,
+                 s => S.wd = s || new Set([0,1,2,3,4,5,6])));
+  const dates = document.createElement("div"); dates.className = "dates";
+  const years = [...new Set(D.dates.map(x => x.getUTCFullYear()))];
+  dates.innerHTML = '<label>Quick range<select id="qr"><option value="">Custom</option><option value="m1">This month</option>' +
+    '<option value="m3">Last 3 months</option><option value="m6">Last 6 months</option><option value="m12">Last 12 months</option>' +
+    years.map(y => '<option value="y' + y + '">' + y + "</option>").join("") + '<option value="all">All data</option></select></label>' +
+    '<label>From<input type="date" id="dfrom"></label><label>To<input type="date" id="dto"></label>';
+  F.append(dates);
+  const ex = document.createElement("div"); ex.className = "exports";
+  ex.innerHTML = '<button type="button" id="xpdf">Export PDF</button><button type="button" class="alt" id="xxls">Export Excel</button>';
+  F.append(ex);
+  ex.querySelector("#xpdf").onclick = exportPdf; ex.querySelector("#xxls").onclick = exportXlsx;
+  const reset = document.createElement("button"); reset.className = "reset"; reset.textContent = "Reset filters";
+  reset.onclick = () => { S = defaultState(); buildFilters(); refresh(); };
+  F.append(reset);
+  const df = $("#dfrom"), dt = $("#dto");
+  df.min = dt.min = D.iso[0]; df.max = dt.max = D.iso[Math.max(0, D.lastDay)]; df.value = S.from; dt.value = S.to;
+  df.onchange = () => { S.from = df.value || D.iso[0]; $("#qr").value = ""; refresh(); };
+  dt.onchange = () => { S.to = dt.value || D.iso[Math.max(0, D.lastDay)]; $("#qr").value = ""; refresh(); };
+  $("#qr").onchange = e => {
+    const v = e.target.value, last = D.dates[Math.max(0, D.lastDay)];
+    if (!v) return;
+    if (v === "all") { S.from = D.iso[0]; S.to = D.iso[Math.max(0, D.lastDay)]; }
+    else if (v[0] === "y") { S.from = v.slice(1) + "-01-01"; S.to = v.slice(1) + "-12-31"; }
+    else { const m = +v.slice(1); const f = new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth() - (m - 1), 1));
+           S.from = f.toISOString().slice(0, 10); S.to = D.iso[Math.max(0, D.lastDay)]; }
+    df.value = S.from; dt.value = S.to; refresh();
+  };
+}
+function subFilter() {
+  const holder = document.createElement("span"); holder.id = "subholder";
+  setTimeout(rebuildSub); return holder;
+}
+function rebuildSub() {
+  const h = $("#subholder"); if (!h) return;
+  const subs = new Set();
+  D.cats.forEach((_, c) => { if (!S.cats || S.cats.has(c)) D.catSubs[c].forEach(s => subs.add(s)); });
+  const items = [...subs].map(i => ({v:i, t:D.subs[i]})).sort((a, b) => a.t.localeCompare(b.t));
+  h.innerHTML = ""; h.append(multi("sub", "Sub-category", items, () => S.subs, s => S.subs = s, {search:true}));
+}
+document.addEventListener("click", () => document.querySelectorAll(".f.open").forEach(x => x.classList.remove("open")));
+
+// --------------------------------------------------------------------- charts
+const tip = $("#tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block"; tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px"; }
+function hideTip() { tip.style.display = "none"; }
+function legend() { return ""; }   // every chart now draws its own colour key (chartKey)
+function chartKey(stores, o, dashedAll) {
+  return '<div class="legend">' + stores.map(s => {
+    const c = sCol(s, o), dash = dashedAll && s === "all";
+    return '<span><i style="' + (dash ? "background:none;border-top:2px dashed " + c + ";height:0;width:16px;border-radius:0;vertical-align:3px" : "background:" + c) + '"></i>' + esc(sName(s, o)) + "</span>"; }).join("") + "</div>";
+}
+const axisTitle = (el, opts) => (opts && opts.yTitle) || chartTitle(el).replace(/\s*\(.*?\)\s*/g, " ").replace(/\s*·.*$/, "").trim();
+const yAxisLabel = (t, H, pad) => '<text transform="translate(12,' + ((pad.t + H - pad.b) / 2) + ') rotate(-90)" text-anchor="middle" font-size="10.5" font-weight="600" fill="#44524c">' + esc(t) + "</text>";
+function legendOld(stores, extra, o) {
+  return '<div class="legend">' + stores.map(s => '<span><i style="background:' + sCol(s, o) + '"></i>' + esc(sName(s, o)) + "</span>").join("") + (extra || "") + "</div>";
+}
+// INT (internal) products are always shown in bold
+const isInt = t => catType(String(t)) === 0;
+const nm = t => isInt(t) ? '<b class="int">' + esc(t) + "</b>" : esc(t);
+// every chart drawn on the current page registers its numbers here, for the Excel export
+let EXPORT = [];
+function chartTitle(el) { const c = el.closest && el.closest(".card"); const t = c && c.querySelector("h2"); return t ? (t.childNodes[0].textContent || "Chart").trim() : "Chart"; }
+function storeName(s) { return s === "all" ? "All selected stores" : D.stores[s]; }
+const sCol = (s, o) => (o && o.colors && o.colors[s]) || (s === "all" ? "#16352d" : D.storeColor[s]);
+const sName = (s, o) => (o && o.names && o.names[s]) || storeName(s);
+function registerSeries(el, cats, stores, extraCol, o) {
+  const header = [(o && o.first) || "Period"].concat(stores.map(s => sName(s, o))); if (extraCol) header.push(extraCol);
+  const rows = cats.map(c => { const r = [c.full || (c.label + (c.sub ? " " + c.sub : ""))].concat(stores.map(s => c.values[s] == null ? "" : +(+c.values[s]).toFixed(2)));
+    if (extraCol) r.push(+stores.reduce((a, s) => a + (+c.values[s] || 0), 0).toFixed(2)); return r; });
+  EXPORT.push({ name:chartTitle(el), rows:[header].concat(rows) });
+}
+// stacked bars: cats = [{label, values:{store: value}}]
+function stacked(el, cats, stores, fmt, opts = {}) {
+  registerSeries(el, cats, stores, "Total", opts);
+  const per = opts.dense ? 4 : 46;
+  const W = Math.max(el.clientWidth || 900, cats.length * per), H = opts.h || 280, pad = {l:70, r:opts.overlay ? 44 : 10, t:opts.proj ? 30 : 22, b:44};
+  const totals = cats.map(c => stores.reduce((a, s) => a + Math.max(0, c.values[s] || 0), 0));
+  const P = opts.proj && opts.proj.i >= 0 && opts.proj.i < cats.length && opts.proj.value > totals[opts.proj.i] ? opts.proj : null;
+  const max = Math.max(1, ...totals, P ? P.value : 0) * 1.12;
+  const every = opts.dense ? Math.max(1, Math.ceil(cats.length / Math.max(1, Math.floor((W - 80) / 46)))) : 1;
+  const pctOf = (v, i) => totals[i] ? (v / totals[i] * 100).toFixed(v / totals[i] >= 0.995 || v / totals[i] < 0.1 ? 1 : 0) + "%" : "";
+  const bw = (W - pad.l - pad.r) / Math.max(1, cats.length), y = v => pad.t + (H - pad.t - pad.b) * (1 - v / max);
+  let svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMid meet">';
+  for (let t = 0; t <= 4; t++) { const v = max * t / 4, yy = y(v);
+    svg += '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + yy + '" y2="' + yy + '" stroke="#eef1ee"/><text x="' + (pad.l - 6) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="10" fill="#6b7772">' + fmt(v) + "</text>"; }
+  cats.forEach((c, i) => {
+    let acc = 0; const x = pad.l + i * bw + bw * (opts.dense ? 0.1 : 0.15), w = bw * (opts.dense ? 0.8 : 0.7);
+    if (P && P.i === i) {          // dotted outline from the actual total up to the month-end projection
+      const yp = y(P.value), ya = y(totals[i]);
+      svg += '<rect x="' + x + '" y="' + yp + '" width="' + w + '" height="' + Math.max(0, ya - yp) + '" fill="rgba(22,53,45,.06)" stroke="#16352d" stroke-width="1.6" stroke-dasharray="5 4" data-t="' +
+        esc("<b>" + esc(c.label) + " projection</b><br>" + P.label + ": " + fmt(P.value) + "<br>So far: " + fmt(totals[i])) + '"/>' +
+        '<text x="' + (x + w / 2) + '" y="' + (yp - 5) + '" text-anchor="middle" font-size="10" font-weight="700" fill="#16352d">' + fmt(P.value) + " proj.</text>";
+    }
+    stores.forEach(s => { const v = Math.max(0, c.values[s] || 0); if (!v) return;
+      const y1 = y(acc + v), h = y(acc) - y1;
+      svg += '<rect x="' + x + '" y="' + y1 + '" width="' + w + '" height="' + Math.max(0, h) + '" fill="' + sCol(s, opts) + '" data-t="' +
+        esc("<b>" + esc(c.label) + (c.sub ? " " + esc(c.sub) : "") + "</b><br>" + esc(sName(s, opts)) + ": " + fmt(v) + (opts.pct ? " (" + pctOf(v, i) + ")" : "")) + '"/>';
+      const light = /^#(7fb3a3|d4b04c)$/i.test(sCol(s, opts));
+      if (opts.pct) { if (h > 13 && w > 22) svg += '<text x="' + (x + w / 2) + '" y="' + (y1 + h / 2 + 4) + '" text-anchor="middle" font-size="' + (h > 26 && w > 34 ? 11 : 9) + '" font-weight="700" fill="' + (light ? "#16352d" : "#fff") + '">' + pctOf(v, i) + "</text>"; }
+      else if (h > 14 && w > 26 && stores.length > 1) svg += '<text x="' + (x + w / 2) + '" y="' + (y1 + h / 2 + 4) + '" text-anchor="middle" font-size="9" fill="#fff">' + fmt(v) + "</text>";
+      acc += v; });
+    if (!opts.dense || bw >= 30) svg += '<text x="' + (x + w / 2) + '" y="' + (y(totals[i]) - 5) + '" text-anchor="middle" font-size="10" font-weight="600">' + fmt(totals[i]) + "</text>";
+    if (i % every === 0) {
+      svg += '<text x="' + (x + w / 2) + '" y="' + (H - pad.b + 14) + '" text-anchor="middle" font-size="10" fill="#44524c">' + esc(c.label) + "</text>";
+      if (c.sub) svg += '<text x="' + (x + w / 2) + '" y="' + (H - pad.b + 26) + '" text-anchor="middle" font-size="9" fill="#6b7772">' + esc(c.sub) + "</text>";
+    }
+  });
+  if (opts.overlay) {           // dotted line on its own right-hand scale (e.g. average order size)
+    const ov = opts.overlay, vs = cats.map(c => c.ov).filter(v => v != null && isFinite(v));
+    if (vs.length) {
+      let lo = Math.min(...vs), hi = Math.max(...vs); const sp = (hi - lo) || hi || 1; lo = Math.max(0, lo - sp * 0.6); hi += sp * 0.25;
+      const yo = v => pad.t + (H - pad.t - pad.b) * (1 - (v - lo) / (hi - lo));
+      const pts = cats.map((c, i) => c.ov != null && isFinite(c.ov) ? [pad.l + i * bw + bw / 2, yo(c.ov), c.ov, c.label] : null).filter(Boolean);
+      svg += '<polyline fill="none" stroke="' + (ov.color || "#16352d") + '" stroke-width="2" stroke-dasharray="5 4" points="' + pts.map(p => p[0] + "," + p[1]).join(" ") + '"/>';
+      pts.forEach(p => { svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5" fill="#fff" stroke="' + (ov.color || "#16352d") + '" stroke-width="2" data-t="' +
+        esc("<b>" + p[3] + "</b><br>" + ov.label + ": " + ov.fmt(p[2])) + '"/>' + (cats.length <= 20 ? '<text x="' + p[0] + '" y="' + (p[1] - 8) + '" text-anchor="middle" font-size="9" font-weight="600" fill="' + (ov.color || "#16352d") + '">' + ov.fmt(p[2]) + "</text>" : ""); });
+      for (let t = 0; t <= 4; t++) { const v = lo + (hi - lo) * t / 4; svg += '<text x="' + (W - 4) + '" y="' + (yo(v) + 4) + '" text-anchor="end" font-size="9" fill="' + (ov.color || "#16352d") + '">' + ov.fmt(v) + "</text>"; }
+    }
+  }
+  svg += yAxisLabel(axisTitle(el, opts) + (/\$/.test(fmt(1)) ? " ($)" : ""), H, pad);
+  const projKey = P ? '<div class="legend"><span><i style="background:rgba(22,53,45,.06);border:1.6px dashed #16352d;width:14px;height:10px"></i>Month-end projection (' + esc(cats[P.i].label) + " " + esc(cats[P.i].sub || "") + ")</span></div>" : "";
+  if (P) EXPORT[EXPORT.length - 1].rows.push(["Projection " + (cats[P.i].full || cats[P.i].label)].concat(stores.map(() => "")).concat([+P.value.toFixed(2)]));
+  el.innerHTML = chartKey(stores, opts) + projKey + svg + "</svg>"; hover(el);
+}
+// lines: series per store
+function lines(el, cats, stores, fmt, opts = {}) {
+  registerSeries(el, cats, stores, null, opts);
+  const W = Math.max(el.clientWidth || 900, cats.length * 46), H = opts.h || 240, pad = {l:70, r:16, t:18, b:44};
+  const vals = []; cats.forEach(c => stores.forEach(s => { const v = c.values[s]; if (v != null && isFinite(v)) vals.push(v); }));
+  let mn = Math.min(...vals), mx = Math.max(...vals); if (!vals.length) { mn = 0; mx = 1; }
+  const span = (mx - mn) || Math.abs(mx) || 1; const nonNeg = mn >= 0; mn -= span * 0.15; mx += span * 0.15; if (nonNeg && mn < 0) mn = 0;
+  const bw = (W - pad.l - pad.r) / Math.max(1, cats.length), X = i => pad.l + i * bw + bw / 2, Y = v => pad.t + (H - pad.t - pad.b) * (1 - (v - mn) / (mx - mn));
+  let svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMid meet">';
+  for (let t = 0; t <= 4; t++) { const v = mn + (mx - mn) * t / 4;
+    svg += '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#eef1ee"/><text x="' + (pad.l - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="10" fill="#6b7772">' + fmt(v) + "</text>"; }
+  stores.forEach(s => {
+    const col = sCol(s, opts), name = sName(s, opts);
+    const dash = opts.dashed && s === "all" ? ' stroke-dasharray="7 4"' : "";
+    const pts = cats.map((c, i) => c.values[s] != null && isFinite(c.values[s]) ? [X(i), Y(c.values[s]), c.values[s], c.label] : null).filter(Boolean);
+    svg += '<polyline fill="none" stroke="' + col + '" stroke-width="' + (s === "all" ? 2.6 : 2) + '"' + dash + ' points="' + pts.map(p => p[0] + "," + p[1]).join(" ") + '"/>';
+    pts.forEach(p => { svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5" fill="' + (opts.dashed && s === "all" ? "#fff" : col) + '" stroke="' + col + '" stroke-width="2" data-t="' + esc("<b>" + p[3] + "</b><br>" + name + ": " + fmt(p[2])) + '"/>' +
+      (cats.length <= 16 ? '<text x="' + p[0] + '" y="' + (p[1] - 7) + '" text-anchor="middle" font-size="9" fill="#44524c">' + fmt(p[2]) + "</text>" : ""); });
+  });
+  cats.forEach((c, i) => { svg += '<text x="' + X(i) + '" y="' + (H - pad.b + 14) + '" text-anchor="middle" font-size="10" fill="#44524c">' + esc(c.label) + "</text>" +
+    (c.sub ? '<text x="' + X(i) + '" y="' + (H - pad.b + 26) + '" text-anchor="middle" font-size="9" fill="#6b7772">' + esc(c.sub) + "</text>" : ""); });
+  svg += yAxisLabel(axisTitle(el, opts) + (/\$/.test(fmt(1)) ? " ($)" : ""), H, pad);
+  el.innerHTML = chartKey(stores, opts, opts.dashed) + svg + "</svg>"; hover(el);
+}
+function hover(el) {
+  el.querySelectorAll("[data-t]").forEach(n => { n.onmousemove = e => showTip(e, n.getAttribute("data-t")); n.onmouseleave = hideTip; });
+}
+
+// horizontal bars: items [{label, value, color?}]
+function hbars(el, items, fmt) {
+  EXPORT.push({ name:chartTitle(el), rows:[["Name", "Value"]].concat(items.map(i => [i.label, +(+i.value).toFixed(2)])) });
+  const max = Math.max(1, ...items.map(i => Math.abs(i.value)));
+  const cols = [...new Set(items.map(i => i.color || "#1f6f5c"))];
+  const key = cols.length === 1 && items.length ? '<div class="legend"><span><i style="background:' + cols[0] + '"></i>' + esc((t => /revenue/i.test(t) ? "Net revenue" : /orders/i.test(t) ? "Orders" : /customers/i.test(t) ? "Customers" : t)(axisTitle(el, {}))) + "</span></div>" : "";
+  el.innerHTML = key + items.map(i => '<div style="display:flex;align-items:center;gap:8px;margin:4px 0" data-t="' + esc("<b>" + esc(i.label) + "</b><br>" + fmt(i.value)) + '">' +
+    '<div style="width:150px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + esc(i.label) + '">' + nm(i.label) + "</div>" +
+    '<div style="flex:1;background:#eef1ee;border-radius:3px;height:16px"><div style="height:16px;border-radius:3px;width:' + (Math.max(0, i.value) / max * 100).toFixed(1) + "%;background:" + (i.color || "#1f6f5c") + '"></div></div>' +
+    '<div style="width:80px;text-align:right;font-size:12px;font-weight:600">' + fmt(i.value) + "</div></div>").join("") || '<div class="note">No data</div>';
+  hover(el);
+}
+const NAV = [];   // where you came from: { page, catGroup, y }
+const scrollY0 = () => window.scrollY || document.documentElement.scrollTop || 0;
+function showPage(k) { page = k; document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.k === k)); refresh(); }
+function go(k) { const [pg, view] = String(k).split(":");
+  NAV.push({ page, catGroup, y:scrollY0() }); if (NAV.length > 30) NAV.shift();
+  if (pg === "cat") catGroup = view || "cat"; showPage(pg); window.scrollTo(0, 0); backBtn(); }
+function goBack() { const b = NAV.pop(); if (!b) return; catGroup = b.catGroup; showPage(b.page); backBtn();
+  requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, b.y))); }
+function backBtn() { const el = $("#backBtn"); if (!el) return; const b = NAV[NAV.length - 1];
+  el.style.display = b ? "" : "none";
+  if (b) { const t = (PAGES.find(p => p[0] === b.page) || [0, "previous page"])[1]; el.textContent = "‹ Back to " + t; } }
+document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-go]"); if (t) go(t.dataset.go); });
+const chg = (cur, prev) => { if (!prev) return ""; const p = (cur - prev) / Math.abs(prev);
+  return '<small class="' + (p >= 0 ? "up" : "down") + '">' + (p >= 0 ? "▲ " : "▼ ") + Math.abs(p * 100).toFixed(1) + "% vs previous period</small>"; };
+
+// ------------------------------------------------------------------ periods
+function periodKey(weekly) { return weekly ? d => D.week[d] : d => D.month[d]; }
+function periodLabel(k, weekly) {
+  if (weekly) { const a = D.dates[k] || new Date(D.dates[0].getTime() + k * 864e5), b = new Date(a.getTime() + 6 * 864e5);
+    return { label:a.getUTCDate() + " " + MON[a.getUTCMonth()], sub:"to " + b.getUTCDate() + " " + MON[b.getUTCMonth()], full:a.getUTCDate() + " " + MON[a.getUTCMonth()] + " - " + b.getUTCDate() + " " + MON[b.getUTCMonth()] + " " + a.getUTCFullYear() }; }
+  return { label:MON[k % 12], sub:String(Math.floor(k / 12)), full:MON[k % 12] + " " + Math.floor(k / 12) };
+}
+function byPeriodStore(weekly, opts) {
+  const pk = periodKey(weekly);
+  const m = aggregate((d, s) => pk(d) * 16 + s, opts);
+  m.forEach((b, k) => b.cust = customers(weekly, Math.floor(k / 16), k % 16));
+  const periods = [...new Set([...m.keys()].map(k => Math.floor(k / 16)))].sort((a, b) => a - b);
+  const stores = [...S.stores].filter(s => [...m.keys()].some(k => k % 16 === s)).sort();
+  return { m, periods, stores, cell:(p, s) => m.get(p * 16 + s) };
+}
+function seriesOf(r, weekly, f) {
+  return r.periods.map(p => { const pl = periodLabel(p, weekly); const values = {};
+    r.stores.forEach(s => { const b = r.cell(p, s); values[s] = b ? f(b) : null; }); return { label:pl.label, sub:pl.sub, full:pl.full, values }; });
+}
+// revenue bars by store with a dotted average-order-size line (all selected stores together)
+function revWithAOS(r, weekly) {
+  const s = seriesOf(r, weekly, b => b.net);
+  r.periods.forEach((p, i) => { let n = 0, o = 0; r.stores.forEach(st => { const b = r.cell(p, st); if (b) { n += b.net; o += b.orders; } }); s[i].ov = o ? n / o : null; });
+  return s;
+}
+const AOS_OV = { label:"Avg order size", fmt:v => "$" + v.toFixed(1), color:"#16352d" };
+const aosLegend = '<span><i style="background:none;border-top:2px dashed #16352d;height:0;width:16px;border-radius:0;vertical-align:3px"></i>Avg order size (right scale)</span>';
+function aosSeries(r, weekly) {
+  const s = seriesOf(r, weekly, b => b.orders ? b.net / b.orders : null);
+  r.periods.forEach((p, i) => { let n = 0, o = 0; r.stores.forEach(st => { const b = r.cell(p, st); if (b) { n += b.net; o += b.orders; } }); s[i].values.all = o ? n / o : null; });
+  return s;
+}
+const aosLegendAll = '<span><i style="background:none;border-top:2px dashed #16352d;height:0;width:16px;border-radius:0;vertical-align:3px"></i>All selected stores</span>';
+function totalsOf(r) {
+  const t = newB();
+  r.m.forEach(b => { t.net += b.net; t.orders += b.orders; t.units += b.units; t.cost += b.cost; t.disc += b.disc; t.fNet += b.fNet; t.fG += b.fG; t.cust += b.cust; });
+  return t;
+}
+function kpis(list) { return ""; }   // KPI tile rows removed from every page
+function periodTable(r, weekly, cols) {
+  let h = '<div class="tablewrap"><table><thead><tr><th>' + (weekly ? "Week" : "Month") + "</th><th>Location</th>" + cols.map(c => "<th>" + c[0] + "</th>").join("") + "</tr></thead><tbody>";
+  [...r.periods].reverse().forEach(p => { const pl = periodLabel(p, weekly);
+    r.stores.forEach(s => { const b = r.cell(p, s); if (!b) return;
+      h += "<tr><td>" + esc(pl.full || (pl.label + " " + pl.sub)) + "</td><td>" + esc(D.stores[s]) + "</td>" + cols.map(c => "<td>" + c[1](b) + "</td>").join("") + "</tr>"; }); });
+  return h + "</tbody></table></div>";
+}
+
+// --------------------------------------------------------------------- pages
+const flowerIdx = () => { const i = D.cats.findIndex(c => /flower/i.test(c) && !/infused|pre/i.test(c)); return i >= 0 ? i : D.cats.findIndex(c => /flower/i.test(c)); };
+function pageRevenue(weekly) {
+  const r = byPeriodStore(weekly), t = totalsOf(r);
+  let h = kpis([["Net revenue", money(t.net)], ["Orders", num(t.orders)], ["Avg order size", t.orders ? money2(t.net / t.orders) : "–"], ["Discounts", money(t.disc)]]);
+  h += '<div class="card"><h2>' + (weekly ? "Weekly" : "Monthly") + " net revenue</h2>" + legend(r.stores) + '<div class="chart" id="c1"></div></div>';
+  if (weekly) h += '<div class="card"><h2>Net revenue and orders by category and weekday</h2><div id="cw"></div></div>';
+  else h += '<div class="card"><h2>Net revenue by month</h2>' + periodTable(r, false, [["Net revenue", b => money(b.net)], ["Orders", b => num(b.orders)], ["AOS", b => money2(b.net / b.orders)]]) + "</div>";
+  $("#main").innerHTML = h;
+  stacked($("#c1"), seriesOf(r, weekly, b => b.net), r.stores, kfmt, { proj:weekly ? null : projFor(r, "net") });
+  if (weekly) catWeekday($("#cw"));
+}
+function catWeekday(el) {
+  const C = ctx(), T = D.t, rows = new Map(), tot = WEEKDAYS.map(() => ({ net:0, o:0 }));
+  const get = (k, label, lvl, parent) => { let r = rows.get(k); if (!r) rows.set(k, r = { label, lvl, parent, d:WEEKDAYS.map(() => ({ net:0, o:0 })) }); return r; };
+  for (let i = 0; i < T.d.length; i++) {
+    const d = T.d[i]; if (!C.rowOk(d, T.s[i], T.ch[i])) continue;
+    const k = T.k[i]; if (C.comboOk && !C.comboOk[k]) continue;
+    const wd = D.wd[d], c = D.k.c[k], n = T.n[i] / 100;
+    const cr = get("c" + c, D.cats[c], 0); cr.d[wd].net += n;
+    const br = get("c" + c + "b" + D.k.b[k], D.brands[D.k.b[k]], 1, "c" + c); br.d[wd].net += n; br.d[wd].o += T.o[i];
+    tot[wd].net += n;
+  }
+  const X = D.c; for (let i = 0; i < X.d.length; i++) { const d = X.d[i]; if (!C.rowOk(d, X.s[i], X.ch[i]) || (C.cats && !C.cats.has(X.c[i]))) continue;
+    const r = rows.get("c" + X.c[i]); if (r) r.d[D.wd[d]].o += X.o[i]; }
+  if (!C.prodF) { const O = D.o; for (let i = 0; i < O.d.length; i++) if (C.rowOk(O.d[i], O.s[i], O.ch[i])) tot[D.wd[O.d[i]]].o += O.o[i]; }
+  else rows.forEach(r => { if (r.lvl === 0) r.d.forEach((x, w) => tot[w].o += x.o); });
+  const sum = r => r.d.reduce((a, x) => a + x.net, 0);
+  const cats = [...rows.entries()].filter(([, r]) => r.lvl === 0).sort((a, b) => sum(b[1]) - sum(a[1]));
+  let h = '<div class="tablewrap"><table><thead><tr><th>Category / brand</th>' + WEEKDAYS.map(w => "<th>" + w + " revenue</th><th>Orders</th>").join("") + "</tr></thead><tbody>";
+  cats.forEach(([k, r]) => {
+    h += '<tr class="l0" data-k="' + k + '"><td><span class="tog">▸</span>' + nm(r.label) + "</td>" + r.d.map(x => "<td>" + money(x.net) + "</td><td>" + num(x.o) + "</td>").join("") + "</tr>";
+    [...rows.entries()].filter(([, b]) => b.parent === k).sort((a, b) => sum(b[1]) - sum(a[1])).forEach(([, b]) => {
+      h += '<tr class="l1" data-p="' + k + '" style="display:none"><td>' + nm(b.label) + "</td>" + b.d.map(x => "<td>" + money(x.net) + "</td><td>" + num(x.o) + "</td>").join("") + "</tr>"; });
+  });
+  h += '<tr class="total"><td>Total</td>' + tot.map(x => "<td>" + money(x.net) + "</td><td>" + num(x.o) + "</td>").join("") + "</tr></tbody></table></div>";
+  el.innerHTML = h; expanders(el);
+}
+function expanders(el) {
+  el.querySelectorAll("tr[data-k]").forEach(tr => tr.querySelector(".tog").onclick = () => {
+    const open = tr.classList.toggle("open"); tr.querySelector(".tog").textContent = open ? "▾" : "▸";
+    el.querySelectorAll('tr[data-p="' + tr.dataset.k + '"]').forEach(c => { c.style.display = open ? "" : "none";
+      if (!open && c.dataset.k) { c.classList.remove("open"); const t = c.querySelector(".tog"); if (t) t.textContent = "▸";
+        el.querySelectorAll('tr[data-p="' + c.dataset.k + '"]').forEach(g => g.style.display = "none"); } }); });
+}
+function pageROA(weekly) {
+  const r = byPeriodStore(weekly), t = totalsOf(r);
+  let h = kpis([["Net revenue", money(t.net)], ["Orders", num(t.orders)], ["Avg order size", t.orders ? money2(t.net / t.orders) : "–"], ["Units sold", num(t.units)]]);
+  h += '<div class="card"><h2>Revenue</h2>' + legend(r.stores) + '<div class="chart" id="c1"></div></div>';
+  h += '<div class="grid2"><div class="card"><h2>Average order size (AOS)</h2>' + legend(r.stores, aosLegendAll) + '<div class="chart" id="c2"></div></div><div class="card"><h2>Total orders</h2><div class="chart" id="c3"></div></div></div>';
+  h += '<div class="card"><h2>Detail</h2>' + periodTable(r, weekly, [["Net revenue", b => money(b.net)], ["Orders", b => num(b.orders)], ["AOS", b => money2(b.net / b.orders)], ["Units", b => num(b.units)]]) + "</div>";
+  $("#main").innerHTML = h;
+  stacked($("#c1"), seriesOf(r, weekly, b => b.net), r.stores, kfmt, { proj:weekly ? null : projFor(r, "net") });
+  lines($("#c2"), aosSeries(r, weekly), r.stores.concat(["all"]), v => "$" + v.toFixed(1), { dashed:true });
+  stacked($("#c3"), seriesOf(r, weekly, b => b.orders), r.stores, v => num(v), { proj:weekly ? null : projFor(r, "orders") });
+}
+function pageRAC(weekly) {
+  const r = byPeriodStore(weekly), t = totalsOf(r);
+  let h = kpis([["Net revenue", money(t.net)], ["Customers / " + (weekly ? "week" : "month") + " (avg)", num(r.periods.length ? t.cust / r.periods.length : 0)], ["Avg order size", t.orders ? money2(t.net / t.orders) : "–"]]);
+  h += '<div class="card"><h2>Net revenue</h2>' + legend(r.stores) + '<div class="chart" id="c1"></div></div>';
+  h += '<div class="card"><h2>Average order size</h2>' + legend(r.stores, aosLegendAll) + '<div class="chart" id="c4"></div></div>';
+  h += '<div class="card"><h2>Detail</h2>' + periodTable(r, weekly, [["Net revenue", b => money(b.net)], ["Customers", b => num(b.cust)], ["Orders", b => num(b.orders)],
+        ["AOS", b => money2(b.net / b.orders)]]) + "</div>";
+  h += '<div class="note">Customers are counted per store, all order types.</div>';
+  $("#main").innerHTML = h;
+  stacked($("#c1"), seriesOf(r, weekly, b => b.net), r.stores, kfmt);
+  lines($("#c4"), aosSeries(r, weekly), r.stores.concat(["all"]), v => "$" + v.toFixed(1), { dashed:true });
+}
+let catGroup = "cat";   // "cat": category -> brand -> sub-category, "brand": brand -> category -> sub-category
+function pageCategory() {
+  const C = ctx(), T = D.t, stores = [...S.stores].sort(), byBrand = catGroup === "brand";
+  const rows = new Map(), total = { net:0, units:0, disc:0, cost:0, o:0, st:{} };
+  const get = (k, label, lvl, parent) => { let r = rows.get(k); if (!r) rows.set(k, r = { label, lvl, parent, net:0, units:0, disc:0, cost:0, o:0, st:{} }); return r; };
+  for (let i = 0; i < T.d.length; i++) {
+    const s = T.s[i]; if (!C.rowOk(T.d[i], s, T.ch[i])) continue;
+    const k = T.k[i]; if (C.comboOk && !C.comboOk[k]) continue;
+    const n = T.n[i] / 100, q = T.q[i] / 100, x = T.x[i] / 100, co = T.co[i] / 100, c = D.k.c[k], b = D.k.b[k];
+    const ak = byBrand ? "b" + b : "c" + c, bk = ak + (byBrand ? "c" + c : "b" + b), sk = bk + "s" + D.k.s[k];
+    const ar = get(ak, byBrand ? D.brands[b] : D.cats[c], 0), br = get(bk, byBrand ? D.cats[c] : D.brands[b], 1, ak), sr = get(sk, D.subs[D.k.s[k]], 2, bk);
+    for (const r of [ar, br, sr, total]) { r.net += n; r.units += q; r.disc += x; r.cost += co; r.st[s] = (r.st[s] || 0) + n; }
+    br.o += T.o[i]; sr.o += T.o[i];
+  }
+  // top level: exact order counts (orders that contained the category / brand)
+  const top = ordersByDim(byBrand ? "b" : "c");
+  rows.forEach((r, k) => { if (r.lvl === 0) r.o = top.get(+k.slice(1)) || 0; });
+  if (!C.prodF) { const O = D.o; for (let i = 0; i < O.d.length; i++) if (C.rowOk(O.d[i], O.s[i], O.ch[i])) total.o += O.o[i]; }
+  else ordersByDim("c").forEach(v => total.o += v);   // same total as before: orders summed over categories
+  const TT = total.net || 1;
+  const cols = r => "<td>" + money(r.net) + "</td><td>" + pct(r.net / TT) + "</td>" + stores.map(s => "<td>" + money(r.st[s] || 0) + "</td>").join("") +
+    "<td>" + num(r.o) + "</td><td>" + num(r.units) + "</td><td>" + (r.units ? money2(r.net / r.units) : "–") + "</td><td>" + money(r.disc) + "</td>" +
+    '<td class="' + (r.net - r.cost < 0 ? "neg" : "") + '">' + (r.net ? pct((r.net - r.cost) / r.net) : "–") + "</td>";
+  const head = byBrand ? "Brand / category / sub-category" : "Category / brand / sub-category";
+  let h = '<div class="card"><h2>' + (byBrand ? "Brand → category → sub-category" : "Category → brand → sub-category") +
+    '<span class="seg" style="float:right"><button type="button" data-grp="cat" class="' + (byBrand ? "" : "on") + '">Category first</button><button type="button" data-grp="brand" class="' + (byBrand ? "on" : "") + '">Brand first</button></span></h2>' +
+    '<div class="tablewrap"><table><thead><tr><th>' + head + "</th><th>Net revenue</th><th>% of total</th>" +
+    stores.map(s => "<th>" + esc(D.stores[s]) + "</th>").join("") + "<th>Orders</th><th>Units</th><th>Avg price / unit</th><th>Discounts</th><th>Margin %</th></tr></thead><tbody>";
+  const kids = k => [...rows.entries()].filter(([, r]) => r.parent === k).sort((a, b) => b[1].net - a[1].net);
+  kids(undefined).forEach(([ak, a]) => {
+    h += '<tr class="l0" data-k="' + ak + '"><td><span class="tog">▸</span>' + nm(a.label) + "</td>" + cols(a) + "</tr>";
+    kids(ak).forEach(([bk, b]) => {
+      h += '<tr class="l1" data-k="' + bk + '" data-p="' + ak + '" style="display:none"><td><span class="tog">▸</span>' + nm(b.label) + "</td>" + cols(b) + "</tr>";
+      kids(bk).forEach(([, x]) => { h += '<tr class="l2" data-p="' + bk + '" style="display:none"><td>' + nm(x.label) + "</td>" + cols(x) + "</tr>"; });
+    });
+  });
+  h += '<tr class="total"><td>Total</td>' + cols(total) + "</tr></tbody></table></div>";
+  h += '<div class="note">Orders on the top level count each order once per ' + (byBrand ? "brand" : "category") + "; lower levels count the orders that contained that item. INT (internal) items are shown in bold. Margin uses the unit cost Dutchie records on each sale.</div></div>";
+  $("#main").innerHTML = h; expanders($("#main"));
+  $("#main").querySelectorAll("[data-grp]").forEach(b => b.onclick = () => { catGroup = b.dataset.grp; refresh(); });
+}
+function totalsRange(range, opts = {}) {
+  const m = aggregate(() => 0, Object.assign({ range }, opts)); return m.get(0) || newB();
+}
+function avgCustomers(range) {          // average distinct customers per month (per store, summed)
+  // months at least 80% inside the range, so a few days of a new month don't drag the average down
+  const cover = new Map(); for (let d = Math.max(0, range[0]); d <= range[1] && d < D.dates.length; d++) cover.set(D.month[d], (cover.get(D.month[d]) || 0) + 1);
+  const dim = mo => new Date(Date.UTC(Math.floor(mo / 12), mo % 12 + 1, 0)).getUTCDate();
+  let months = new Set([...cover].filter(([mo, n]) => n / dim(mo) >= 0.8).map(([mo]) => mo));
+  if (!months.size) months = new Set(cover.keys());
+  let tot = 0; months.forEach(mo => S.stores.forEach(s => tot += customers(false, mo, s)));
+  return months.size ? tot / months.size : 0;
+}
+// Month-end projection for the latest month: complete days so far + each remaining day estimated from
+// the average of the same weekday over the previous 4 weeks (all filters apply except the date range).
+function projection() {
+  const last = D.lastFull; if (last < 0) return null;
+  const ld = dayDate(last), y = ld.getUTCFullYear(), mo = ld.getUTCMonth();
+  const mStart = dayIndex(new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 10));
+  const mEnd = dayIndex(new Date(Date.UTC(y, mo + 1, 0)).toISOString().slice(0, 10));
+  const lookFrom = Math.max(0, last - 27);
+  const daily = aggregate(d => d, { range:[Math.min(mStart, lookFrom), last] });
+  const mtd = newB(); for (let d = mStart; d <= last; d++) { const b = daily.get(d); if (b) { mtd.net += b.net; mtd.orders += b.orders; } }
+  const byWd = WEEKDAYS.map(() => ({ net:0, orders:0, n:0 }));
+  for (let d = lookFrom; d <= last; d++) { const w = (dayDate(d).getUTCDay() + 6) % 7; if (!S.wd.has(w)) continue;
+    const b = daily.get(d) || newB(); byWd[w].net += b.net; byWd[w].orders += b.orders; byWd[w].n++; }
+  let restNet = 0, restOrd = 0, restDays = 0;
+  for (let d = last + 1; d <= mEnd; d++) { const w = (dayDate(d).getUTCDay() + 6) % 7; if (!S.wd.has(w)) continue;
+    const a = byWd[w]; if (a.n) { restNet += a.net / a.n; restOrd += a.orders / a.n; } restDays++; }
+  const pmStart = dayIndex(new Date(Date.UTC(y, mo - 1, 1)).toISOString().slice(0, 10));
+  const prev = pmStart >= 0 ? totalsRange([pmStart, mStart - 1]) : null;
+  return { label:MON[mo] + " " + y, through:dayDate(last), daysDone:last - mStart + 1, daysTotal:mEnd - mStart + 1, restDays,
+           mtd, projNet:mtd.net + restNet, projOrd:mtd.orders + restOrd, prev };
+}
+// projection outline for the current month on monthly bar charts (only when the date range covers that month from day 1)
+function projFor(r, field) {
+  const P = projection(); if (!P) return null;
+  const C = ctx(), ld = dayDate(D.lastFull), mo = ld.getUTCFullYear() * 12 + ld.getUTCMonth();
+  const mStart = dayIndex(new Date(Date.UTC(ld.getUTCFullYear(), ld.getUTCMonth(), 1)).toISOString().slice(0, 10));
+  if (C.fromI > mStart || C.toI < D.lastFull) return null;
+  const i = r.periods.indexOf(mo); if (i < 0) return null;
+  return { i, value:field === "net" ? P.projNet : P.projOrd, label:"Projected month-end " + (field === "net" ? "revenue" : "orders") };
+}
+function hourly(range) {
+  const C = ctx(range), useCat = !!C.cats && !S.subs && !S.brands, prodOther = !!(S.subs || S.brands);
+  const days = new Set(); for (let d = C.fromI; d <= Math.min(C.toI, D.dates.length - 1); d++) if (C.dayOk(d)) days.add(d);
+  const hours = new Map(); const heat = new Map();
+  const add = (d, s, h, net, ord) => { let r = hours.get(h); if (!r) hours.set(h, r = { net:0, orders:0, st:{} });
+    r.net += net; r.orders += ord; r.st[s] = (r.st[s] || 0) + net;
+    const k = D.wd[d] * 100 + h; const x = heat.get(k) || { net:0, orders:0 }; x.net += net; x.orders += ord; heat.set(k, x); };
+  if (!useCat) { const X = D.ho; for (let i = 0; i < X.d.length; i++) if (C.rowOk(X.d[i], X.s[i], X.ch[i])) add(X.d[i], X.s[i], X.h[i], X.n[i] / 100, X.o[i]); }
+  else { const X = D.hc; for (let i = 0; i < X.d.length; i++) if (C.cats.has(X.c[i]) && C.rowOk(X.d[i], X.s[i], X.ch[i])) add(X.d[i], X.s[i], X.h[i], X.n[i] / 100, X.o[i]); }
+  const wdDays = WEEKDAYS.map(() => 0); days.forEach(d => wdDays[D.wd[d]]++);
+  return { hours, heat, nDays:days.size, wdDays, note: prodOther ? "Hourly figures follow store, order type, date, weekday and category filters; brand and sub-category filters are not applied here." : "" };
+}
+function hourlyOrdersByStore() {      // key hour * 16 + store -> orders
+  const C = ctx(), useCat = !!C.cats && !S.subs && !S.brands, X = useCat ? D.hc : D.ho, m = new Map();
+  for (let i = 0; i < X.d.length; i++) { if (useCat && !C.cats.has(X.c[i])) continue; if (!C.rowOk(X.d[i], X.s[i], X.ch[i])) continue;
+    const k = X.h[i] * 16 + X.s[i]; m.set(k, (m.get(k) || 0) + X.o[i]); }
+  return m;
+}
+const hourLabel = h => (h % 12 || 12) + (h < 12 ? " AM" : " PM");
+// orders per category ("c") or per brand ("b"): exact from the category / brand order tables when the
+// filters allow it, otherwise orders containing a matching category-sub-category-brand combination
+function ordersByDim(dim) {
+  const C = ctx(), m = new Map(), add = (k, v) => m.set(k, (m.get(k) || 0) + v);
+  if (dim === "c" && (C.mode === "all" || C.mode === "cat")) { const X = D.c;
+    for (let i = 0; i < X.d.length; i++) if ((!C.cats || C.cats.has(X.c[i])) && C.rowOk(X.d[i], X.s[i], X.ch[i])) add(X.c[i], X.o[i]); return m; }
+  if (dim === "b" && (C.mode === "all" || C.mode === "brand")) { const X = D.ob;
+    for (let i = 0; i < X.d.length; i++) if ((!S.brands || S.brands.has(X.b[i])) && C.rowOk(X.d[i], X.s[i], X.ch[i])) add(X.b[i], X.o[i]); return m; }
+  const T = D.t; for (let i = 0; i < T.d.length; i++) { if (!C.rowOk(T.d[i], T.s[i], T.ch[i])) continue; const k = T.k[i];
+    if (C.comboOk && !C.comboOk[k]) continue; add(dim === "c" ? D.k.c[k] : D.k.b[k], T.o[i]); }
+  return m;
+}
+// ---- order-size bands (by order total). Store, order type, date and weekday filters apply.
+function bandData(range) {
+  const C = ctx(range), X = D.sz, tot = BANDS.map(() => ({ o:0, n:0 })), byM = new Map();
+  if (!X) return null;
+  for (let i = 0; i < X.d.length; i++) { const d = X.d[i]; if (!C.rowOk(d, X.s[i], X.ch[i])) continue;
+    const b = X.b[i], o = X.o[i], n = X.n[i] / 100; tot[b].o += o; tot[b].n += n;
+    const mo = D.month[d]; let r = byM.get(mo); if (!r) byM.set(mo, r = BANDS.map(() => ({ o:0, n:0 }))); r[b].o += o; r[b].n += n; }
+  return { tot, byM, months:[...byM.keys()].sort((a, b) => a - b) };
+}
+function bandCustomers(mo, band) {
+  if (!D.umb) return null;
+  if (!D.__umb) { const U = D.umb, m = new Map(); for (let i = 0; i < U.m.length; i++) m.set(((U.m[i] * 16 + U.s[i]) * 10 + U.ch[i]) * 4 + U.b[i], U.u[i]); D.__umb = m; }
+  let n = 0; S.stores.forEach(s => { const k = (mo * 16 + s) * 10;
+    if (S.ch.size === 3) n += D.__umb.get((k + 9) * 4 + band) || 0; else S.ch.forEach(c => n += D.__umb.get((k + c) * 4 + band) || 0); });
+  return n;
+}
+function coveredMonths(range) {
+  const cover = new Map(); for (let d = Math.max(0, range[0]); d <= range[1] && d < D.dates.length; d++) cover.set(D.month[d], (cover.get(D.month[d]) || 0) + 1);
+  const dim = mo => new Date(Date.UTC(Math.floor(mo / 12), mo % 12 + 1, 0)).getUTCDate();
+  const m = [...cover].filter(([mo, n]) => n / dim(mo) >= 0.8).map(([mo]) => mo);
+  return m.length ? m : [...cover.keys()];
+}
+function bandTable(B, range) {
+  const to = B.tot.reduce((a, x) => a + x.o, 0) || 1, tn = B.tot.reduce((a, x) => a + x.n, 0) || 1, months = coveredMonths(range);
+  const cust = BANDS.map((_, b) => { const v = months.map(mo => bandCustomers(mo, b)); return v[0] == null ? null : v.reduce((a, x) => a + x, 0) / (months.length || 1); });
+  let h = '<div class="bandbar">' + B.tot.map((x, b) => '<i style="width:' + (x.o / to * 100).toFixed(1) + "%;background:" + BAND_COL[b] + '" title="' + BANDS[b] + ": " + pct(x.o / to) + ' of orders"></i>').join("") + "</div>";
+  h += "<table><thead><tr><th>Order size</th><th>Orders</th><th>% of orders</th><th>Net revenue</th><th>% of revenue</th><th>AOS</th><th>Customers / month</th></tr></thead><tbody>" +
+    B.tot.map((x, b) => '<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:' + BAND_COL[b] + '"></i>' + BANDS[b] + "</td><td>" + num(x.o) + "</td><td>" + pct(x.o / to) +
+      "</td><td>" + money(x.n) + "</td><td>" + pct(x.n / tn) + "</td><td>" + (x.o ? money2(x.n / x.o) : "–") + "</td><td>" + (cust[b] == null ? "–" : num(cust[b])) + "</td></tr>").join("") +
+    '<tr class="total"><td>Total</td><td>' + num(to) + "</td><td>100%</td><td>" + money(tn) + "</td><td>100%</td><td>" + money2(tn / to) + "</td><td></td></tr></tbody></table>";
+  return h;
+}
+const BAND_NOTE = "Bands use each order's net total ($0–30, $31–45, $46 and over); returns are left out. Customers / month = distinct customers with at least one order in that band, averaged over the months in the range (a customer can appear in more than one band). Store, order type, date and weekday filters apply; product filters do not.";
+// ---- new customers by hour (first visit to that store since the data starts)
+// distinct customers per hour (per store and day, summed over order types), averaged per day
+function drawUniqueHourly(el, st, h) {
+  const X = D.hu; if (!X) { el.innerHTML = '<div class="note">Available after the next data refresh.</div>'; return; }
+  const C = ctx(), days = new Set(); for (let d = C.fromI; d <= Math.min(C.toI, D.dates.length - 1); d++) if (C.dayOk(d)) days.add(d);
+  const nd = Math.max(1, days.size), m = new Map();
+  for (let i = 0; i < X.d.length; i++) { if (!C.rowOk(X.d[i], X.s[i], X.ch[i])) continue; let r = m.get(X.h[i]); if (!r) m.set(X.h[i], r = {}); r[X.s[i]] = (r[X.s[i]] || 0) + X.u[i]; }
+  const hs = [...m.keys()].sort((a, b) => a - b);
+  stacked(el, hs.map(x => ({ label:hourLabel(x), values:Object.fromEntries(st.map(s => [s, (m.get(x)[s] || 0) / nd])) })), st, v => v.toFixed(0), { h });
+  el.insertAdjacentHTML("beforeend", '<div class="note">Distinct customers who bought in each hour, averaged per day. Store, order type, date and weekday filters apply; product filters do not.</div>');
+}
+// distinct customers per day (exact per store and day; all order types together when every type is selected)
+function drawUniqueDaily(el, st, h) {
+  const C = ctx(), days = []; for (let d = C.fromI; d <= Math.min(C.toI, D.dates.length - 1); d++) if (C.dayOk(d)) days.push(d);
+  const m = new Map(), put = (d, s, u) => { let r = m.get(d); if (!r) m.set(d, r = {}); r[s] = (r[s] || 0) + u; };
+  let exact = true;
+  if (D.ud) { const X = D.ud, all = S.ch.size === 3;
+    for (let i = 0; i < X.d.length; i++) { const d = X.d[i]; if (!C.dayOk(d) || !S.stores.has(X.s[i])) continue;
+      if (all ? X.ch[i] === 9 : (X.ch[i] !== 9 && S.ch.has(X.ch[i]))) put(d, X.s[i], X.u[i]); }
+    if (!all && S.ch.size > 1) exact = false; }
+  else if (D.hu) { exact = false; const X = D.hu; for (let i = 0; i < X.d.length; i++) if (C.rowOk(X.d[i], X.s[i], X.ch[i])) put(X.d[i], X.s[i], X.u[i]); }
+  else { el.innerHTML = '<div class="note">Available after the next data refresh.</div>'; return; }
+  const cats = days.map(d => { const x = dayDate(d); return { label:x.getUTCDate() + " " + MON[x.getUTCMonth()], sub:WEEKDAYS[D.wd[d]].slice(0, 3), full:D.iso[d] + " (" + WEEKDAYS[D.wd[d]] + ")",
+    values:Object.fromEntries(st.map(s => [s, (m.get(d) || {})[s] || 0])) }; });
+  stacked(el, cats, st, v => num(v), { h, dense:true, first:"Date", yTitle:"Unique customers" });
+  let tot = 0; cats.forEach(c => st.forEach(s => tot += c.values[s])); const n = cats.length || 1;
+  el.insertAdjacentHTML("beforeend", '<div class="note">Distinct customers who bought each day (a customer counts once per store per day). Average ' + num(tot / n) + " per day over " + num(cats.length) + " days. " +
+    (exact ? "" : "Approximate: with some order types switched off, a customer using two of the selected types on one day counts twice. ") + "Store, order type, date and weekday filters apply; product filters do not.</div>");
+}
+// order-size bands as bars with the share of all orders written inside each bar
+function bandBars(el, B, h) {
+  const to = B.tot.reduce((a, x) => a + x.o, 0), tn = B.tot.reduce((a, x) => a + x.n, 0);
+  EXPORT.push({ name:chartTitle(el), rows:[["Order size", "Orders", "% of orders", "Net revenue", "% of revenue"]].concat(B.tot.map((x, b) => [BANDS[b], x.o, to ? +(x.o / to * 100).toFixed(1) : 0, +x.n.toFixed(2), tn ? +(x.n / tn * 100).toFixed(1) : 0])) });
+  const W = Math.max(el.clientWidth || 600, 360), H = h || 240, pad = { l:16, r:16, t:24, b:40 }, max = Math.max(1, ...B.tot.map(x => x.o)) * 1.1;
+  const bw = (W - pad.l - pad.r) / 3, y = v => pad.t + (H - pad.t - pad.b) * (1 - v / max);
+  let svg = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="xMidYMid meet">';
+  B.tot.forEach((x, b) => { const xx = pad.l + b * bw + bw * 0.14, w = bw * 0.72, y1 = y(x.o), hh = y(0) - y1, share = to ? x.o / to : 0, dark = b === 2;
+    svg += '<rect x="' + xx + '" y="' + y1 + '" width="' + w + '" height="' + Math.max(0, hh) + '" rx="4" fill="' + BAND_COL[b] + '" data-t="' +
+      esc("<b>" + BANDS[b] + "</b><br>" + num(x.o) + " orders · " + pct(share) + " of all orders<br>" + money(x.n) + " revenue · " + pct(tn ? x.n / tn : 0) + " of revenue") + '"/>';
+    const inside = hh > 34;
+    svg += '<text x="' + (xx + w / 2) + '" y="' + (inside ? y1 + Math.min(hh / 2, 30) + 8 : y1 - 6) + '" text-anchor="middle" font-size="' + (inside ? 20 : 13) + '" font-weight="700" fill="' + (inside ? (dark ? "#fff" : "#16352d") : "#16352d") + '">' + pct(share) + "</text>";
+    if (inside && hh > 58) svg += '<text x="' + (xx + w / 2) + '" y="' + (y1 + Math.min(hh / 2, 30) + 24) + '" text-anchor="middle" font-size="10" fill="' + (dark ? "#e7efe9" : "#16352d") + '">of all orders</text>';
+    svg += '<text x="' + (xx + w / 2) + '" y="' + (inside ? y1 - 6 : y1 - 22) + '" text-anchor="middle" font-size="10" fill="#44524c">' + num(x.o) + " orders</text>";
+    svg += '<text x="' + (xx + w / 2) + '" y="' + (H - pad.b + 16) + '" text-anchor="middle" font-size="11" font-weight="600" fill="#1d2a26">' + BANDS[b] + "</text>" +
+      '<text x="' + (xx + w / 2) + '" y="' + (H - pad.b + 30) + '" text-anchor="middle" font-size="9.5" fill="#6b7772">AOS ' + (x.o ? money2(x.n / x.o) : "–") + "</text>"; });
+  el.innerHTML = svg + "</svg>"; hover(el);
+}
+// monthly band series (orders, revenue or customers); every bar shows each band's share of that month
+function bandMonthly(el, B, kind, h) {
+  const keys = [0, 1, 2], o = { names:BANDS, colors:BAND_COL, first:"Month", pct:true, h };
+  const f = kind === "o" ? (x => x.o) : kind === "n" ? (x => x.n) : null;
+  const cats = B.months.map(mo => ({ label:MON[mo % 12], sub:String(Math.floor(mo / 12)), full:MON[mo % 12] + " " + Math.floor(mo / 12),
+    values:Object.fromEntries(keys.map(b => [b, f ? f(B.byM.get(mo)[b]) : (bandCustomers(mo, b) || 0)])) }));
+  stacked(el, cats, keys, kind === "n" ? kfmt : v => num(v), o);
+}
+// ASP (net revenue / units) of new customers vs all customers, by month. Store, order type, date and weekday filters apply.
+function aspData() {
+  const X = D.hn; if (!X || !X.q) return null;
+  const C = ctx(), byM = new Map(), get = mo => { let r = byM.get(mo); if (!r) byM.set(mo, r = { nn:0, nq:0, no:0, an:0, aq:0 }); return r; };
+  for (let i = 0; i < X.d.length; i++) { const d = X.d[i]; if (!C.rowOk(d, X.s[i], X.ch[i])) continue; const r = get(D.month[d]); r.nn += X.n[i] / 100; r.nq += X.q[i] / 100; r.no += X.o[i]; }
+  const T = D.t; for (let i = 0; i < T.d.length; i++) { const d = T.d[i]; if (!C.rowOk(d, T.s[i], T.ch[i])) continue; const r = get(D.month[d]); r.an += T.n[i] / 100; r.aq += T.q[i] / 100; }
+  const months = [...byM.keys()].sort((a, b) => a - b), tot = { nn:0, nq:0, no:0, an:0, aq:0 };
+  byM.forEach(r => { for (const k in tot) tot[k] += r[k]; });
+  return { byM, months, tot };
+}
+function newCustHourly() {
+  const C = ctx(), X = D.hn; if (!X) return null;
+  const days = new Set(); for (let d = C.fromI; d <= Math.min(C.toI, D.dates.length - 1); d++) if (C.dayOk(d)) days.add(d);
+  const m = new Map(); let to = 0, tn = 0;
+  for (let i = 0; i < X.d.length; i++) { if (!C.rowOk(X.d[i], X.s[i], X.ch[i])) continue;
+    let r = m.get(X.h[i]); if (!r) m.set(X.h[i], r = { n:{}, o:{}, net:0, orders:0 }); const s = X.s[i];
+    r.n[s] = (r.n[s] || 0) + X.n[i] / 100; r.o[s] = (r.o[s] || 0) + X.o[i]; r.net += X.n[i] / 100; r.orders += X.o[i]; to += X.o[i]; tn += X.n[i] / 100; }
+  return { m, hours:[...m.keys()].sort((a, b) => a - b), nDays:Math.max(1, days.size), orders:to, net:tn };
+}
+const NEW_NOTE = "First-time customer = first purchase at that store since the store's data starts (D2 from Jan 2025, Earth's Healing from Jun 2026, so Earth's Healing shows more \"new\" customers in its first months). Product filters do not apply.";
+function drawNewCust(elRev, elOrd, NC, st, h) {
+  if (!NC) { elRev.innerHTML = elOrd.innerHTML = '<div class="note">Available after the next data refresh.</div>'; return; }
+  stacked(elRev, NC.hours.map(x => ({ label:hourLabel(x), values:Object.fromEntries(st.map(s => [s, (NC.m.get(x).n[s] || 0) / NC.nDays])) })), st, kfmt, { h, yTitle:"First-time revenue / day" });
+  stacked(elOrd, NC.hours.map(x => ({ label:hourLabel(x), values:Object.fromEntries(st.map(s => [s, (NC.m.get(x).o[s] || 0) / NC.nDays])) })), st, v => v.toFixed(1), { h, yTitle:"First-time orders / day" });
+}
+// ---- month-to-date: days 1..n of the latest month vs days 1..n of earlier months (date range filter ignored)
+function mtdData(nMonths, dayN) {
+  const last = D.lastFull; if (last < 0) return null;
+  const ld = dayDate(last), y = ld.getUTCFullYear(), mo0 = ld.getUTCMonth(); const n = dayN || ld.getUTCDate();
+  const rows = [];
+  for (let k = 0; k <= nMonths; k++) {
+    const y1 = y, m1 = mo0 - k, a = dayIndex(new Date(Date.UTC(y1, m1, 1)).toISOString().slice(0, 10));
+    const dim = new Date(Date.UTC(y1, m1 + 1, 0)).getUTCDate(), days = Math.min(n, dim), z = Math.min(a + days - 1, last);
+    if (z < 0) break;
+    const by = aggregate((d, s) => s, { range:[Math.max(0, a), z] }), t = newB(), st = {};
+    by.forEach((b, s) => { t.net += b.net; t.orders += b.orders; st[s] = b.net; });
+    const mo = new Date(Date.UTC(y1, m1, 1)); rows.push({ mo:mo.getUTCFullYear() * 12 + mo.getUTCMonth(), days:z - Math.max(0, a) + 1, partial:a < 0, t, st });
+  }
+  return { n, rows, through:ld };
+}
+// orders per order type, with the same exact-count rules as ordersFor
+function ordersByCh() {
+  const C = ctx(), m = new Map(), add = (c, v) => m.set(c, (m.get(c) || 0) + v);
+  const X = C.mode === "all" ? D.o : C.mode === "cat" ? D.c : C.mode === "brand" ? D.ob : C.mode === "sub" ? D.os : null;
+  if (X) { for (let i = 0; i < X.d.length; i++) { if (!C.rowOk(X.d[i], X.s[i], X.ch[i])) continue;
+      if (C.mode === "cat" && !C.cats.has(X.c[i])) continue; if (C.mode === "brand" && !S.brands.has(X.b[i])) continue; if (C.mode === "sub" && !S.subs.has(X.x[i])) continue;
+      add(X.ch[i], X.o[i]); } return m; }
+  const T = D.t; for (let i = 0; i < T.d.length; i++) if (C.rowOk(T.d[i], T.s[i], T.ch[i]) && C.comboOk[T.k[i]]) add(T.ch[i], T.o[i]);
+  return m;
+}
+function mtdCard(M) {
+  if (!M || !M.rows.length) return "";
+  const cur = M.rows[0], prev = M.rows[1];
+  const ch = (c, p) => p ? '<small class="' + (c >= p ? "up" : "down") + '">' + (c >= p ? "▲ " : "▼ ") + Math.abs((c - p) / Math.abs(p) * 100).toFixed(1) + "% vs " + MON[prev.mo % 12] + " 1–" + prev.days + "</small>" : "";
+  const best = Math.max(1, ...M.rows.map(r => r.t.net));
+  let h = '<div class="card go" data-go="mtd"><h2>Month-to-date comparison · day 1–' + M.n + " of each month" +
+    '<span class="more">Month-to-date Comparison ›</span><span class="seg" style="float:right;margin-right:12px" data-stop="1">Compare with last <select id="mtdN">' +
+    [3, 6, 12].map(v => "<option" + (v === mtdN ? " selected" : "") + ">" + v + "</option>").join("") + "</select> months</span></h2>";
+  h += '<div class="grid2" style="margin-bottom:6px"><div class="kpi"><span>' + MON[cur.mo % 12] + " 1–" + cur.days + " revenue</span><b>" + money(cur.t.net) + "</b>" + (prev ? ch(cur.t.net, prev.t.net) : "") + "</div>" +
+    '<div class="kpi"><span>' + MON[cur.mo % 12] + " 1–" + cur.days + " orders</span><b>" + num(cur.t.orders) + "</b>" + (prev ? ch(cur.t.orders, prev.t.orders) : "") + "</div></div>";
+  h += "<table><thead><tr><th>Month</th><th>Days</th><th>Net revenue</th><th></th><th>Orders</th><th>AOS</th><th>Revenue vs " + MON[cur.mo % 12] + "</th></tr></thead><tbody>" +
+    M.rows.map((r, i) => "<tr><td>" + monthPill(r.mo) + "</td><td>1–" + r.days + "</td><td>" + money(r.t.net) + '</td><td style="width:30%"><div style="background:#eef1ee;border-radius:3px;height:10px"><div style="height:10px;border-radius:3px;width:' +
+      (r.t.net / best * 100).toFixed(1) + "%;background:" + MCOL[r.mo % 12] + '"></div></div></td><td>' + num(r.t.orders) + "</td><td>" + (r.t.orders ? money2(r.t.net / r.t.orders) : "–") + "</td><td>" +
+      (i && r.t.net ? '<span class="' + (cur.t.net >= r.t.net ? "up" : "down") + '">' + (cur.t.net >= r.t.net ? "+" : "") + ((cur.t.net - r.t.net) / r.t.net * 100).toFixed(1) + "%</span>" : "") + "</td></tr>").join("") + "</tbody></table>";
+  return h + '<div class="note">Sales complete through ' + M.through.toISOString().slice(0, 10) + ". Each month is compared over the same days (1–" + M.n + "). All filters apply except the date range.</div></div>";
+}
+function pageSummary() {
+  const C = ctx(), range = [C.fromI, C.toI];
+  let h = "";
+  const P = projection();
+  if (P) {
+    const pv = P.prev || newB(); const pr = Math.min(1, P.daysDone / P.daysTotal);
+    h += '<div class="proj"><div class="kpi go" data-go="roa"><span>Projected month-end revenue · ' + P.label + "</span><b>" + money(P.projNet) + "</b>" +
+      "<small>" + money(P.mtd.net) + " so far · " + P.daysDone + " of " + P.daysTotal + " days" + (pv.net ? " · last month " + money(pv.net) : "") + "</small>" +
+      (pv.net ? chg(P.projNet, pv.net).replace("previous period", "last month") : "") + '<div class="bar"><i style="width:' + (pr * 100).toFixed(0) + '%"></i></div></div>' +
+      '<div class="kpi go" data-go="roa"><span>Projected month-end orders · ' + P.label + "</span><b>" + num(P.projOrd) + "</b>" +
+      "<small>" + num(P.mtd.orders) + " so far" + (pv.orders ? " · last month " + num(pv.orders) : "") + "</small>" +
+      (pv.orders ? chg(P.projOrd, pv.orders).replace("previous period", "last month") : "") + '<div class="bar"><i style="width:' + (pr * 100).toFixed(0) + '%"></i></div></div></div>';
+  }
+  h += '<div class="note" style="margin:-4px 0 10px">' + " Projection: sales through " + (P ? P.through.toISOString().slice(0, 10) : "–") +
+       ", plus each remaining day estimated from the same weekday's average over the last 4 weeks (all filters except the date range apply). Click any tile or chart to open its page.</div>";
+  const card = (go, title, more, id, extra) => '<div class="card go" data-go="' + go + '"><h2>' + title + '<span class="more">' + more + " ›</span></h2>" + (extra || "") + '<div id="' + id + '" class="chart"></div></div>';
+  // 1. monthly revenue and orders, with the current month's projection dotted on top
+  h += '<div class="grid2">' + card("net", "Monthly net revenue", "Net Revenue", "s1") + card("roa", "Monthly net orders", "Revenue / Orders / AOS", "s1o") + "</div>";
+  // 2. order size: share of all orders per band, and the share per band in every month
+  h += '<div class="grid2">' + card("size", "Customers by order size, by month", "Order Size Bands", "szc") + card("size", "Net revenue by order size, by month", "Order Size Bands", "szn") + "</div>";
+  // 3. unique customers by day
+  h += card("hour", "Unique customers by day", "Hourly Sales", "s13");
+  // 4. first-time customers by hour
+  h += '<div class="grid2">' + card("hour", "First-time customer revenue by hour (avg per day)", "Hourly Sales", "s11") + card("hour", "First-time customer orders by hour (avg per day)", "Hourly Sales", "s12") + "</div>";
+  h += '<div class="grid2">' + card("hour", "Hourly revenue (avg per day)", "Hourly Sales", "s3") + card("hour", "Hourly orders (avg per day)", "Hourly Sales", "s4") + "</div>";
+  h += '<div class="grid2">' + card("rac", "Average order size by month", "Revenue / ASP / Customers / AOS", "s10", '<div id="s10leg"></div>') + card("rac", "ASP by month: first-time vs all customers", "Revenue / ASP / Customers / AOS", "s15") + "</div>";
+  h += mtdCard(mtdData(mtdN, null));
+  h += '<div class="grid2">' + card("net", "Revenue by location", "Net Revenue", "s5") + card("roa", "Orders by location", "Revenue / Orders / AOS", "s5b") + "</div>";
+  h += '<div class="grid2">' + card("roa", "Revenue by order type", "Revenue / Orders / AOS", "s6") + card("roa", "Orders by order type", "Revenue / Orders / AOS", "s6b") + "</div>";
+  h += '<div class="grid2">' + card("wnet", "Revenue by weekday", "Weekly Net Revenue", "s7") + card("wnet", "Orders by weekday", "Weekly Net Revenue", "s7b") + "</div>";
+  h += '<div class="grid2">' + card("cat:cat", "Revenue by product categories", "Category Detail", "s8") + card("cat:cat", "Orders by product categories", "Category Detail", "s8b") + "</div>";
+  h += '<div class="grid2">' + card("cat:brand", "Top 10 brands by revenue", "Category Detail · by brand", "s9") + card("cat:brand", "Top 10 brands by orders", "Category Detail · by brand", "s9b") + "</div>";
+  h += '<div class="grid2">' + card("wnet", "Weekly net revenue (last 12 weeks of range)", "Weekly Net Revenue", "s2") + card("wroa", "Weekly net orders (last 12 weeks of range)", "Weekly Revenue / Orders / AOS", "s2o") + "</div>";
+  $("#main").innerHTML = h;
+  const sel = $("#mtdN"); if (sel) { sel.onclick = e => e.stopPropagation(); sel.onchange = e => { mtdN = +e.target.value; refresh(); }; }
+  $("#main").querySelectorAll("[data-stop]").forEach(x => x.addEventListener("click", e => e.stopPropagation()));
+  const rm = byPeriodStore(false); stacked($("#s1"), seriesOf(rm, false, b => b.net), rm.stores, kfmt, { h:220, proj:projFor(rm, "net") });
+  $("#s10leg").innerHTML = legend(rm.stores, aosLegendAll);
+  lines($("#s10"), aosSeries(rm, false), rm.stores.concat(["all"]), v => "$" + v.toFixed(1), { h:220, dashed:true });
+  stacked($("#s1o"), seriesOf(rm, false, b => b.orders), rm.stores, v => num(v), { h:220, proj:projFor(rm, "orders") });
+  const B = bandData(range);
+  if (B) { bandMonthly($("#szc"), B, "c", 220); bandMonthly($("#szn"), B, "n", 220); }
+  else ["#szc", "#szn"].forEach(id => $(id).innerHTML = '<div class="note">Available after the next data refresh.</div>');
+  const rw = byPeriodStore(true); const rw12 = Object.assign({}, rw, { periods:rw.periods.slice(-12) });
+  stacked($("#s2"), seriesOf(rw12, true, b => b.net), rw.stores, kfmt, { h:220 });
+  stacked($("#s2o"), seriesOf(rw12, true, b => b.orders), rw.stores, v => num(v), { h:220 });
+  const H = hourly(); const hs = [...H.hours.keys()].sort((a, b) => a - b); const nd = Math.max(1, H.nDays);
+  const st = [...S.stores].sort();
+  stacked($("#s3"), hs.map(x => ({ label:hourLabel(x), values:Object.fromEntries(st.map(s => [s, (H.hours.get(x).st[s] || 0) / nd])) })), st, kfmt, { h:200 });
+  const os = hourlyOrdersByStore();
+  stacked($("#s4"), hs.map(x => ({ label:hourLabel(x), values:Object.fromEntries(st.map(s => [s, (os.get(x * 16 + s) || 0) / nd])) })), st, v => v.toFixed(0), { h:200 });
+  drawNewCust($("#s11"), $("#s12"), newCustHourly(), st, 200);
+  drawUniqueDaily($("#s13"), st, 220);
+  const A = aspData();
+  if (!A) { $("#s15").innerHTML = '<div class="note">Available after the next data refresh.</div>'; }
+  else {
+    lines($("#s15"), A.months.map(mo => { const r = A.byM.get(mo); return { label:MON[mo % 12], sub:String(Math.floor(mo / 12)), full:MON[mo % 12] + " " + Math.floor(mo / 12), values:{ nw:r.nq ? r.nn / r.nq : null, al:r.aq ? r.an / r.aq : null } }; }),
+      ["nw", "al"], v => "$" + v.toFixed(2), { h:220, names:{ nw:"First-time customers", al:"All customers" }, colors:{ nw:"#b5523b", al:"#16352d" }, yTitle:"ASP" });
+  }
+  const byStore = aggregate((d, s) => s), stOrder = [...byStore.entries()].sort((a, b) => b[1].net - a[1].net);
+  hbars($("#s5"), stOrder.map(([s, b]) => ({ label:D.stores[s], value:b.net, color:D.storeColor[s] })), kfmt);
+  hbars($("#s5b"), stOrder.map(([s, b]) => ({ label:D.stores[s], value:b.orders, color:D.storeColor[s] })), v => num(v));
+  const byCh = new Map(); { const C2 = ctx(), T = D.t; for (let i = 0; i < T.d.length; i++) { if (!C2.rowOk(T.d[i], T.s[i], T.ch[i]) || (C2.comboOk && !C2.comboOk[T.k[i]])) continue; byCh.set(T.ch[i], (byCh.get(T.ch[i]) || 0) + T.n[i] / 100); } }
+  const chOrder = [...byCh.entries()].sort((a, b) => b[1] - a[1]), chOrd = ordersByCh();
+  hbars($("#s6"), chOrder.map(([c, v]) => ({ label:CHANNELS[c], value:v, color:["#1f6f5c", "#d4b04c", "#3b6ea5"][c] })), kfmt);
+  hbars($("#s6b"), chOrder.map(([c]) => ({ label:CHANNELS[c], value:chOrd.get(c) || 0, color:["#1f6f5c", "#d4b04c", "#3b6ea5"][c] })), v => num(v));
+  const byWd = aggregate(d => D.wd[d]), wds = WEEKDAYS.map((w, i) => i).filter(i => S.wd.has(i));
+  hbars($("#s7"), wds.map(i => ({ label:WEEKDAYS[i], value:(byWd.get(i) || newB()).net })), kfmt);
+  hbars($("#s7b"), wds.map(i => ({ label:WEEKDAYS[i], value:(byWd.get(i) || newB()).orders, color:"#3b6ea5" })), v => num(v));
+  const cats = new Map(), brands = new Map(); { const C2 = ctx(), T = D.t; for (let i = 0; i < T.d.length; i++) { if (!C2.rowOk(T.d[i], T.s[i], T.ch[i])) continue; const k = T.k[i];
+    if (C2.comboOk && !C2.comboOk[k]) continue; const n = T.n[i] / 100; cats.set(D.k.c[k], (cats.get(D.k.c[k]) || 0) + n); brands.set(D.k.b[k], (brands.get(D.k.b[k]) || 0) + n); } }
+  hbars($("#s8"), [...cats.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([c, v]) => ({ label:D.cats[c], value:v })), kfmt);
+  hbars($("#s9"), [...brands.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([c, v]) => ({ label:D.brands[c], value:v, color:"#d4b04c" })), kfmt);
+  const co = ordersByDim("c"), bo = ordersByDim("b");
+  hbars($("#s8b"), [...co.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([c, v]) => ({ label:D.cats[c], value:v, color:"#3b6ea5" })), v => num(v));
+  hbars($("#s9b"), [...bo.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([c, v]) => ({ label:D.brands[c], value:v, color:"#b5523b" })), v => num(v));
+  if (H.note) $("#s3").insertAdjacentHTML("beforeend", '<div class="note">' + H.note + "</div>");
+}
+function pageMTD() {
+  const M = mtdData(mtdN, mtdDay);
+  if (!M || !M.rows.length) { $("#main").innerHTML = '<div class="status">No data for the latest month.</div>'; return; }
+  const cur = M.rows[0], rows = M.rows.slice().reverse(), stores = [...S.stores].sort();
+  const keys = rows.map(r => "m" + r.mo), names = {}, colors = {}; rows.forEach(r => { names["m" + r.mo] = MON[r.mo % 12] + " " + Math.floor(r.mo / 12); colors["m" + r.mo] = MCOL[r.mo % 12]; });
+  const series = f => rows.map(r => ({ label:MON[r.mo % 12], sub:Math.floor(r.mo / 12) + " · 1–" + r.days, full:names["m" + r.mo] + " (days 1–" + r.days + ")", values:{ ["m" + r.mo]:f(r) } }));
+  const o = { names, colors, first:"Month" };
+  let h = '<div class="card"><h2>Compare day 1–' + M.n + " of each month" +
+    '<span class="seg" style="float:right">Through day <select id="mtdDay">' + Array.from({ length:31 }, (_, i) => i + 1).map(v => "<option" + (v === M.n ? " selected" : "") + ">" + v + "</option>").join("") +
+    "</select>&nbsp; with last <select id=\"mtdN2\">" + [3, 6, 12].map(v => "<option" + (v === mtdN ? " selected" : "") + ">" + v + "</option>").join("") + "</select> months</span></h2>" +
+    '<div class="note" style="margin-top:0">Sales complete through ' + M.through.toISOString().slice(0, 10) + ". All filters apply except the date range. Short months are compared up to their last day.</div></div>";
+  h += '<div class="card"><h2>Net revenue, day 1–' + M.n + '</h2><div class="chart" id="m1"></div></div>';
+  h += '<div class="grid2"><div class="card"><h2>Orders, day 1–' + M.n + '</h2><div class="chart" id="m2"></div></div><div class="card"><h2>Average order size, day 1–' + M.n + '</h2><div class="chart" id="m3"></div></div></div>';
+  h += '<div class="card"><h2>Detail</h2><div class="tablewrap"><table><thead><tr><th>Month</th><th>Days</th><th>Net revenue</th>' + stores.map(s => "<th>" + esc(D.stores[s]) + "</th>").join("") +
+    "<th>Orders</th><th>AOS</th><th>Revenue / day</th><th>" + MON[cur.mo % 12] + " vs month (revenue)</th><th>" + MON[cur.mo % 12] + " vs month (orders)</th></tr></thead><tbody>" +
+    M.rows.map((r, i) => { const dr = r.t.net ? (cur.t.net - r.t.net) / r.t.net : null, dor = r.t.orders ? (cur.t.orders - r.t.orders) / r.t.orders : null;
+      const cell = v => i && v != null ? '<td class="' + (v >= 0 ? "up" : "down") + '">' + (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%</td>" : "<td></td>";
+      return '<tr style="border-left:4px solid ' + MCOL[r.mo % 12] + '"><td>' + monthPill(r.mo) + (i ? "" : " <small>(current)</small>") + "</td><td>1–" + r.days + (r.partial ? "*" : "") + "</td><td>" + money(r.t.net) + "</td>" +
+        stores.map(s => "<td>" + money(r.st[s] || 0) + "</td>").join("") + "<td>" + num(r.t.orders) + "</td><td>" + (r.t.orders ? money2(r.t.net / r.t.orders) : "–") + "</td><td>" + money(r.t.net / r.days) + "</td>" + cell(dr) + cell(dor) + "</tr>"; }).join("") +
+    "</tbody></table></div></div>";
+  $("#main").innerHTML = h;
+  $("#mtdDay").onchange = e => { mtdDay = +e.target.value; refresh(); };
+  $("#mtdN2").onchange = e => { mtdN = +e.target.value; refresh(); };
+  stacked($("#m1"), series(r => r.t.net), keys, kfmt, o);
+  stacked($("#m2"), series(r => r.t.orders), keys, v => num(v), o);
+  stacked($("#m3"), series(r => r.t.orders ? r.t.net / r.t.orders : 0), keys, v => "$" + v.toFixed(1), o);
+}
+// AZ weekly sales: one weekday's sales for the last N weeks, and the 7 days ending on each of those days.
+// Order type and product filters apply; location, date range and weekday filters do not.
+function pageAZWeekly() {
+  const last = D.lastFull; if (last < 0) { $("#main").innerHTML = '<div class="status">No complete day yet.</div>'; return; }
+  let end = last; while (D.wd[end] !== azWd && end > 0) end--;
+  const ends = []; for (let k = azN - 1; k >= 0; k--) if (end - 7 * k >= 0) ends.push(end - 7 * k);
+  const minD = Math.max(0, ends[0] - 6);
+  const saved = S.stores, savedWd = S.wd; S.stores = new Set(D.stores.map((_, i) => i)); S.wd = new Set([0,1,2,3,4,5,6]);
+  let daily; try { daily = aggregate((d, s) => d * 16 + s, { range:[minD, end] }); } finally { S.stores = saved; S.wd = savedWd; }
+  const day = (d, s) => (daily.get(d * 16 + s) || newB()).net;
+  const week = (d, s) => { let t = 0; for (let x = d - 6; x <= d; x++) if (x >= 0) t += day(x, s); return t; };
+  const fmtD = d => { const x = dayDate(d); return (x.getUTCMonth() + 1) + "/" + x.getUTCDate() + "/" + String(x.getUTCFullYear()).slice(2); };
+  const idx = name => D.stores.indexOf(name);
+  const groups = AZ_GROUPS.map(g => ({ name:g.name, rows:g.rows.map(([store, label]) => ({ s:idx(store), label })).filter(r => r.s >= 0) })).filter(g => g.rows.length);
+  const vals = s => ends.map(d => day(d, s)).concat(ends.map(d => week(d, s)));
+  const sum = (a, b) => a.map((v, i) => v + b[i]);
+  const zero = () => ends.concat(ends).map(() => 0);
+  const cells = (v, cls) => v.map((x, i) => '<td class="' + (i >= ends.length ? "wk " : "") + (cls || "") + '">' + money(x) + "</td>").join("");
+  const wdName = WEEKDAYS[azWd];
+  let h = '<div class="card"><h2>AZ weekly sales' +
+    '<span class="seg" style="float:right">Day <select id="azWd">' + WEEKDAYS.map((w, i) => "<option value=\"" + i + "\"" + (i === azWd ? " selected" : "") + ">" + w + "</option>").join("") +
+    '</select>&nbsp; weeks <select id="azN">' + [3, 4, 6, 8].map(v => "<option" + (v === azN ? " selected" : "") + ">" + v + "</option>").join("") + "</select></span></h2>";
+  h += '<div class="tablewrap"><table class="azr"><thead><tr><th class="lbl" colspan="2">Retail Sales</th>' +
+    ends.map(d => '<th rowspan="2">' + wdName + "<br>Sales (as of " + fmtD(d) + ")</th>").join("") +
+    ends.map(d => '<th rowspan="2">7 Days<br>Sales (' + fmtD(d - 6) + " - " + fmtD(d) + ")</th>").join("") + '</tr><tr><th class="lbl">State</th><th class="lbl">Location</th></tr></thead><tbody>';
+  let all = zero();
+  groups.forEach((g, gi) => {
+    let gt = zero();
+    g.rows.forEach((r, ri) => { const v = vals(r.s); gt = sum(gt, v);
+      h += '<tr class="st"><td class="state">' + (ri === 0 && gi === 0 ? "AZ" : "") + "</td><td>" + esc(r.label) + "</td>" + cells(v) + "</tr>"; });
+    all = sum(all, gt);
+    h += '<tr class="grp"><td></td><td>' + esc(g.name) + "</td>" + cells(gt) + "</tr>";
+    h += '<tr class="gap"><td colspan="' + (2 + ends.length * 2) + '"></td></tr>';
+  });
+  h += '<tr class="all"><td></td><td>Total Retail AZ</td>' + cells(all) + "</tr></tbody></table></div>";
+  h += '<div class="note">Net sales after discounts, returns taken off. "' + wdName + '" columns are that single day; "7 Days" columns are the seven days ending that day. Latest complete day: ' + D.iso[last] +
+    ". Order type, category, sub-category and brand filters apply; location, date range and weekday filters do not.</div></div>";
+  $("#main").innerHTML = h;
+  $("#azWd").onchange = e => { azWd = +e.target.value; refresh(); };
+  $("#azN").onchange = e => { azN = +e.target.value; refresh(); };
+}
+function pageMarketing() {
+  $("#main").innerHTML = '<div class="card"><h2>Dutchie banner clicks · Earth\'s Healing' +
+    '<a href="' + BANNER_URL + '" target="_blank" rel="noopener" style="float:right;font-size:12px;font-weight:400;color:var(--acc)">Open in a new tab ›</a></h2>' +
+    '<iframe src="' + BANNER_URL + '" title="Dutchie banner clicks" style="width:100%;height:1400px;border:0;border-radius:6px;background:#fff"></iframe>' +
+    '<div class="note">Clicks per banner on the North and South menus, from Google Analytics. The click-to-checkout funnel is added here once Dutchie sends its shopping events to Google Analytics.</div></div>';
+}
+function pageSize() {
+  const C = ctx(), range = [C.fromI, C.toI], B = bandData(range);
+  if (!B) { $("#main").innerHTML = '<div class="status">Order-size bands will appear after the next data refresh.</div>'; return; }
+  const keys = [0, 1, 2], o = { names:BANDS, colors:BAND_COL, first:"Month" };
+  const series = f => B.months.map(mo => ({ label:MON[mo % 12], sub:String(Math.floor(mo / 12)), full:MON[mo % 12] + " " + Math.floor(mo / 12), values:Object.fromEntries(keys.map(b => [b, f(B.byM.get(mo)[b], mo, b)])) }));
+  let h = '<div class="card"><h2>Customer orders by order size</h2><div class="chart" id="z0"></div>' + bandTable(B, range) + '<div class="note">' + BAND_NOTE + "</div></div>";
+  h += '<div class="grid2"><div class="card"><h2>Orders by order size, by month</h2>' + legend(keys, "", o) + '<div class="chart" id="z1"></div></div>' +
+       '<div class="card"><h2>Net revenue by order size, by month</h2>' + legend(keys, "", o) + '<div class="chart" id="z2"></div></div></div>';
+  h += '<div class="card"><h2>Customers by order size, by month</h2>' + legend(keys, "", o) + '<div class="chart" id="z3"></div></div>';
+  h += '<div class="card"><h2>Detail by month</h2><div class="tablewrap"><table><thead><tr><th>Month</th>' + BANDS.map(b => "<th>" + b + " orders</th><th>Revenue</th><th>Customers</th>").join("") + "" + BANDS.map(b => "<th>% orders " + b + "</th>").join("") + "</tr></thead><tbody>" +
+    B.months.slice().reverse().map(mo => { const r = B.byM.get(mo), t = r.reduce((a, x) => a + x.o, 0) || 1;
+      return "<tr><td>" + monthPill(mo) + "</td>" + r.map((x, b) => "<td>" + num(x.o) + "</td><td>" + money(x.n) + "</td><td>" + (bandCustomers(mo, b) == null ? "–" : num(bandCustomers(mo, b))) + "</td>").join("") + r.map(x => "<td>" + pct(x.o / t) + "</td>").join("") + "</tr>"; }).join("") +
+    "</tbody></table></div></div>";
+  $("#main").innerHTML = h;
+  bandBars($("#z0"), B, 260);
+  bandMonthly($("#z1"), B, "o"); bandMonthly($("#z2"), B, "n"); bandMonthly($("#z3"), B, "c");
+}
+function pageHourly() {
+  const H = hourly(), hs = [...H.hours.keys()].sort((a, b) => a - b), nd = Math.max(1, H.nDays), st = [...S.stores].sort();
+  let tn = 0, to = 0; H.hours.forEach(r => { tn += r.net; to += r.orders; });
+  const peak = hs.slice().sort((a, b) => H.hours.get(b).net - H.hours.get(a).net)[0];
+  let h = kpis([["Days in range", num(H.nDays)], ["Avg revenue / day", money(tn / nd)], ["Avg orders / day", num(to / nd)],
+                ["Busiest hour", peak !== undefined ? hourLabel(peak) : "–"]]);
+  h += '<div class="card"><h2>Average revenue per day, by hour</h2>' + legend(st) + '<div class="chart" id="h1"></div></div>';
+  h += '<div class="card"><h2>Average orders per day, by hour</h2>' + legend(st) + '<div class="chart" id="h2"></div></div>';
+  h += '<div class="grid2"><div class="card"><h2>First-time customer revenue by hour (avg per day)</h2>' + legend(st) + '<div class="chart" id="h4"></div></div>' +
+       '<div class="card"><h2>First-time customer orders by hour (avg per day)</h2>' + legend(st) + '<div class="chart" id="h5"></div><div class="note">' + NEW_NOTE + "</div></div></div>";
+  h += '<div class="card"><h2>Unique customers by day</h2>' + legend(st) + '<div class="chart" id="h6"></div></div>';
+  h += '<div class="card"><h2>Average revenue by weekday and hour</h2><div class="tablewrap" id="h3"></div></div>';
+  h += '<div class="card"><h2>Detail by hour</h2><div class="tablewrap"><table><thead><tr><th>Hour</th><th>Revenue</th><th>Avg revenue / day</th><th>Orders</th><th>Avg orders / day</th><th>AOS</th><th>% of revenue</th></tr></thead><tbody>' +
+    hs.map(x => { const r = H.hours.get(x); return "<tr><td>" + hourLabel(x) + "</td><td>" + money(r.net) + "</td><td>" + money(r.net / nd) + "</td><td>" + num(r.orders) + "</td><td>" + (r.orders / nd).toFixed(1) +
+      "</td><td>" + (r.orders ? money2(r.net / r.orders) : "–") + "</td><td>" + pct(r.net / (tn || 1)) + "</td></tr>"; }).join("") +
+    '<tr class="total"><td>Total</td><td>' + money(tn) + "</td><td>" + money(tn / nd) + "</td><td>" + num(to) + "</td><td>" + (to / nd).toFixed(1) + "</td><td>" + (to ? money2(tn / to) : "–") + "</td><td>100%</td></tr></tbody></table></div></div>";
+  if (H.note) h += '<div class="note">' + H.note + "</div>";
+  h += '<div class="note">Hours are local store time. Orders per hour count each order once, in the hour it was paid.</div>';
+  $("#main").innerHTML = h;
+  const ordSt = hourlyOrdersByStore();
+  stacked($("#h1"), hs.map(x => ({ label:hourLabel(x), values:Object.fromEntries(st.map(s => [s, (H.hours.get(x).st[s] || 0) / nd])) })), st, kfmt);
+  stacked($("#h2"), hs.map(x => ({ label:hourLabel(x), values:Object.fromEntries(st.map(s => [s, (ordSt.get(x * 16 + s) || 0) / nd])) })), st, v => v.toFixed(0));
+  drawNewCust($("#h4"), $("#h5"), newCustHourly(), st, 240);
+  drawUniqueDaily($("#h6"), st, 260);
+  let mx = 0; H.heat.forEach((v, k) => { const w = Math.floor(k / 100); if (H.wdDays[w]) mx = Math.max(mx, v.net / H.wdDays[w]); });
+  let t = '<table class="heat"><thead><tr><th>Weekday</th>' + hs.map(x => "<th>" + hourLabel(x) + "</th>").join("") + "</tr></thead><tbody>";
+  WEEKDAYS.forEach((w, wi) => { if (!H.wdDays[wi]) return; t += "<tr><td style=\"text-align:left\">" + w + "</td>" + hs.map(x => { const v = H.heat.get(wi * 100 + x); const a = v ? v.net / H.wdDays[wi] : 0;
+    const al = mx ? a / mx : 0; return '<td style="background:rgba(31,111,92,' + (0.08 + al * 0.85).toFixed(2) + ");color:" + (al > 0.55 ? "#fff" : "#1d2a26") + '" title="' + esc(w + " " + hourLabel(x) + ": " + money(a) + " avg") + '">' + (a ? kfmt(a) : "") + "</td>"; }).join("") + "</tr>"; });
+  $("#h3").innerHTML = '<div class="legend"><span>Average revenue per day:</span><span style="display:inline-flex;align-items:center;gap:6px">low <i style="width:120px;height:10px;background:linear-gradient(90deg,rgba(31,111,92,.08),rgba(31,111,92,.93))"></i> high (' + kfmt(mx) + ')</span></div>' + t + "</tbody></table>";
+}
+function refreshBar() {
+  const opt = { dateStyle:"medium", timeStyle:"short" };
+  let tz = ""; try { tz = new Intl.DateTimeFormat(undefined, { timeZoneName:"short" }).formatToParts(new Date(D.built)).find(p => p.type === "timeZoneName").value; } catch (e) {}
+  $("#refreshbar").innerHTML = "<span>Data last refreshed: <b>" + new Date(D.built).toLocaleString(undefined, opt) + " " + tz + "</b></span>" +
+    "<span>Sales complete through <b>" + (D.lastFull >= 0 ? dayDate(D.lastFull).toISOString().slice(0, 10) : "–") + "</b></span><span>Includes today's sales so far · refreshes every 15 minutes</span>";
+}
+function refresh() {
+  if (!D) return;
+  EXPORT = [];
+  $("#filters").style.display = page === "mkt" ? "none" : "";
+  try {
+    ({ sum:pageSummary, hour:pageHourly, net:() => pageRevenue(false), wnet:() => pageRevenue(true), roa:() => pageROA(false), wroa:() => pageROA(true),
+       rac:() => pageRAC(false), wrac:() => pageRAC(true), cat:pageCategory, mtd:pageMTD, size:pageSize, azwk:pageAZWeekly, mkt:pageMarketing })[page]();
+  } catch (e) { $("#main").innerHTML = '<div class="status">Could not draw this page: ' + esc(e.message) + "</div>"; }
+  document.querySelectorAll(".f").forEach(f => f.render && f.render());
+}
+function buildTabs() {
+  $("#tabs").innerHTML = PAGES.map(([k, t]) => '<button data-k="' + k + '"' + (k === page ? ' class="on"' : "") + ">" + t + "</button>").join("");
+  $("#tabs").onclick = e => { const k = e.target.dataset.k; if (!k || (k === page && k !== "cat")) return; go(k === "cat" ? "cat:cat" : k); };
+  $("#backBtn").onclick = goBack;
+}
+async function start() {
+  try {
+    D = await load();
+    S = defaultState();
+    $("#meta").textContent = D.iso[0] + " to " + D.iso[Math.max(0, D.lastDay)];
+    buildTabs(); buildFilters(); refreshBar(); refresh();
+    window.addEventListener("resize", () => { clearTimeout(window.__rz); window.__rz = setTimeout(refresh, 200); });
+  } catch (e) {
+    $("#main").innerHTML = '<div class="status">' + esc(e.message || String(e)) + "</div>"; $("#meta").textContent = "";
+  }
+}
+// ------------------------------------------------------------------- exports
+function filterSummary() {
+  const list = (set, all, names) => !set || set.size === all ? "All" : [...set].map(i => names[i]).join(", ");
+  return [["Retail Analytics", PAGES.find(p => p[0] === page)[1]], ["Exported", new Date().toLocaleString()],
+    ["Data updated", new Date(D.built).toLocaleString()], ["Date range", S.from + " to " + S.to],
+    ["Location", list(S.stores.size === D.stores.length ? null : S.stores, D.stores.length, D.stores)],
+    ["Order type", list(S.ch.size === 3 ? null : S.ch, 3, CHANNELS)], ["Internal / External", list(S.btype, 3, BTYPES)],
+    ["Category", list(S.cats, -1, D.cats)], ["Sub-category", list(S.subs, -1, D.subs)], ["Brand", list(S.brands, -1, D.brands)],
+    ["Weekday", list(S.wd.size === 7 ? null : S.wd, 7, WEEKDAYS)]];
+}
+function cellValue(td) {
+  const t = td.innerText.replace(/[▸▾]/g, "").trim();
+  if (/^-?\$?-?[\d,]+(\.\d+)?%?$/.test(t.replace(/^\$-/, "-$"))) {
+    const neg = t.includes("-"); const n = parseFloat(t.replace(/[$,%-]/g, "")); if (!isNaN(n)) return (neg ? -n : n) / (t.endsWith("%") ? 100 : 1);
+  }
+  return t;
+}
+function collectSheets() {
+  const sheets = [{ name:"Filters", rows:filterSummary() }];
+  const k = [...document.querySelectorAll("#main .kpi")].map(x => [x.querySelector("span") ? x.querySelector("span").innerText : "",
+    x.querySelector("b") ? cellValue(x.querySelector("b")) : "", x.querySelector("small") ? x.querySelector("small").innerText.replace(/\n/g, " · ") : ""]);
+  if (k.length) sheets.push({ name:"Key figures", rows:[["Measure", "Value", "Note"]].concat(k) });
+  EXPORT.forEach(e => sheets.push(e));
+  document.querySelectorAll("#main table").forEach(tb => {
+    const title = chartTitle(tb); const rows = [];
+    tb.querySelectorAll("tr").forEach(tr => { const lvl = tr.classList.contains("l2") ? "      " : tr.classList.contains("l1") ? "   " : "";
+      rows.push([...tr.children].map((c, i) => i === 0 ? lvl + c.innerText.replace(/[▸▾]/g, "").trim() : (c.tagName === "TH" ? c.innerText.trim() : cellValue(c)))); });
+    sheets.push({ name:title, rows });
+  });
+  const seen = {};
+  sheets.forEach(s => { let n = s.name.replace(/[\[\]\*\/\\\?:]/g, " ").slice(0, 28).trim() || "Sheet"; const b = n; let i = 2; while (seen[n.toLowerCase()]) n = b.slice(0, 25) + " " + i++; seen[n.toLowerCase()] = 1; s.name = n; });
+  return sheets;
+}
+// minimal .xlsx writer (stored zip, inline strings) so no outside library is needed
+function crc32(buf) { let c, crc = -1; for (let i = 0; i < buf.length; i++) { c = (crc ^ buf[i]) & 255; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xEDB88320 : c >>> 1; crc = (crc >>> 8) ^ c; } return (crc ^ -1) >>> 0; }
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const u16 = n => [n & 255, (n >> 8) & 255], u32 = n => [n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255];
+  files.forEach(f => { const name = enc.encode(f.name), data = enc.encode(f.data), crc = crc32(data);
+    const local = [0x50,0x4b,3,4, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)];
+    parts.push(new Uint8Array(local), name, data);
+    central.push(new Uint8Array([0x50,0x4b,1,2, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0), ...u32(crc), ...u32(data.length), ...u32(data.length),
+      ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), name);
+    off += local.length + name.length + data.length; });
+  const csize = central.reduce((a, b) => a + b.length, 0);
+  const end = new Uint8Array([0x50,0x4b,5,6, ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(csize), ...u32(off), ...u16(0)]);
+  return new Blob([...parts, ...central, end], { type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+function xlsx(sheets) {
+  const x = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "");
+  const col = i => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const files = [
+    { name:"[Content_Types].xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      sheets.map((s, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("") + "</Types>" },
+    { name:"_rels/.rels", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+    { name:"xl/workbook.xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+      sheets.map((s, i) => '<sheet name="' + x(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join("") + "</sheets></workbook>" },
+    { name:"xl/_rels/workbook.xml.rels", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      sheets.map((s, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join("") +
+      '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+    { name:"xl/styles.xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="4" applyNumberFormat="1"/></cellXfs></styleSheet>' }
+  ];
+  sheets.forEach((s, i) => {
+    const widths = []; s.rows.forEach(r => r.forEach((v, c) => widths[c] = Math.min(60, Math.max(widths[c] || 8, String(v).length + 2))));
+    const body = s.rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => { const ref = col(ci) + (ri + 1);
+      if (typeof v === "number" && isFinite(v)) return '<c r="' + ref + '"' + (ri && Math.abs(v) >= 1 && !Number.isInteger(v) ? ' s="2"' : "") + "><v>" + v + "</v></c>";
+      return '<c r="' + ref + '" t="inlineStr"' + (ri === 0 ? ' s="1"' : "") + "><is><t xml:space=\"preserve\">" + x(v) + "</t></is></c>"; }).join("") + "</row>").join("");
+    files.push({ name:"xl/worksheets/sheet" + (i + 1) + ".xml", data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>' +
+      widths.map((w, c) => '<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="' + w + '" customWidth="1"/>').join("") + "</cols><sheetData>" + body + "</sheetData></worksheet>" });
+  });
+  return zip(files);
+}
+function fileName(ext) { return "Retail Analytics - " + PAGES.find(p => p[0] === page)[1].replace(/\//g, "-") + " - " + S.from + " to " + S.to + "." + ext; }
+function download(blob, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+function exportXlsx() { try { download(xlsx(collectSheets()), fileName("xlsx")); } catch (e) { alertNote("Excel export failed: " + e.message); } }
+function exportPdf() {
+  const ph = $("#printhead"); const f = filterSummary();
+  ph.innerHTML = "<h1>Retail Analytics · " + esc(f[0][1]) + "</h1>" + "Data last refreshed " + esc(f[2][1]) + " · sales complete through " + (D.lastFull >= 0 ? dayDate(D.lastFull).toISOString().slice(0, 10) : "–") +
+    "<br>" + f.slice(3).filter(r => r[1] !== "All").map(r => esc(r[0]) + ": " + esc(r[1])).join(" · ");
+  // open every collapsed table row so the PDF shows the full breakdown
+  try { window.print(); } catch (e) { alertNote("Printing is blocked here. Use Excel export instead."); }
+}
+function alertNote(msg) { const n = document.createElement("div"); n.className = "status"; n.style.padding = "10px"; n.textContent = msg; $("#main").prepend(n); setTimeout(() => n.remove(), 6000); }
+ZOHO.embeddedApp.on("PageLoad", () => {});
+ZOHO.embeddedApp.init().then(start);
+</script>
+</body>
+</html>
