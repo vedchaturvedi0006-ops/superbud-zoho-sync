@@ -124,3 +124,30 @@ class CmdCacheTests(unittest.TestCase):
             self.assertEqual(len(calls), first)      # --full downloads everything again
         self.assertEqual(built[0], built[1])
         self.assertEqual(built[0], built[2])
+
+
+class DealTests(unittest.TestCase):
+    def test_deals_by_day_brand_category_and_schedule(self):
+        from sbsync.dashdata import Builder, schedule_rows, slim
+        b = Builder(dt.date(2026, 12, 1))
+        day = dt.datetime(2026, 12, 2, 15, tzinfo=TZ)
+        deal = {"discountId": 7, "discountName": "Wax  Wednesday", "amount": 5.0, "discountReason": "note"}
+        txs = slim([
+            {"transactionId": 1, "customerId": "A", "transactionDate": day.astimezone(dt.timezone.utc).isoformat(), "isInStore": True,
+             "items": [{"productId": 1, "quantity": 1, "totalPrice": 30.0, "totalDiscount": 5.0, "discounts": [deal]},
+                       {"productId": 2, "quantity": 1, "totalPrice": 20.0, "totalDiscount": 0}]},
+            {"transactionId": 2, "customerId": "B", "transactionDate": day.astimezone(dt.timezone.utc).isoformat(), "isInStore": True,
+             "items": [{"productId": 2, "quantity": 2, "totalPrice": 40.0, "totalDiscount": 0}]}])
+        self.assertNotIn("discountReason", txs[0]["items"][0]["discounts"][0])
+        prods = [{"productId": 1, "masterCategory": "Concentrate", "brandName": "Brand X"}, {"productId": 2, "masterCategory": "Flower", "brandName": "Brand Y"}]
+        b.add_store("Store", txs, prods, TZ)
+        b.sched += schedule_rows(0, [{"discountName": "Wax Wednesday", "validFrom": "2026-11-01T00:00:00", "isActive": True,
+                                     "weeklyRecurrenceInfo": {"appliesOnWednesday": True, "startTime": "09:00"}}])
+        p = b.payload()
+        self.assertEqual(p["deals"], ["Wax Wednesday"])
+        dl = p["dl"]
+        self.assertEqual((dl["d"][0], dl["o"][0], dl["n"][0], dl["x"][0], dl["on"][0]), (1, 1, 2500, 500, 4500))
+        self.assertEqual((p["dlo"]["o"][0], p["dlo"]["n"][0]), (1, 4500))
+        self.assertEqual(p["brands"][p["dlb"]["b"][0]], "Brand X")
+        self.assertEqual(p["cats"][p["dlc"]["c"][0]], "Concentrate")
+        self.assertEqual(p["dsched"][0][:5], [0, "Wax Wednesday", "2026-11-01", None, 4])
