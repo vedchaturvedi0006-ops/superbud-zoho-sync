@@ -41,7 +41,9 @@ TX_KEYS = {k.lower() for k in (
     "isVoid", "voidDate", "isReturn", "customerId", "items",
     "transactionDateLocalTime", "transactionDateLocal", "transactionDate", "transactionDateUTC", "checkInDate",
     "orderType", "orderSource", "orderMethod", "wasPreOrdered")}
-ITEM_KEYS = {k.lower() for k in ("quantity", "totalPrice", "totalDiscount", "unitCost", "productId", "category", "brandName")}
+ITEM_KEYS = {k.lower() for k in ("quantity", "totalPrice", "totalDiscount", "unitCost", "productId", "category", "brandName",
+                                  "discounts")}
+DEAL_KEYS = {k.lower() for k in ("discountId", "discountName", "amount")}   # no free-text reasons
 
 
 def slim(txs):
@@ -52,8 +54,34 @@ def slim(txs):
             continue
         t = {k: v for k, v in tx.items() if k.lower() in TX_KEYS}
         for k in [k for k in t if k.lower() == "items"]:
-            t[k] = [{a: b for a, b in it.items() if a.lower() in ITEM_KEYS} for it in (t[k] or []) if isinstance(it, dict)]
+            t[k] = [{a: (_slim_deals(b) if a.lower() == "discounts" else b) for a, b in it.items() if a.lower() in ITEM_KEYS}
+                    for it in (t[k] or []) if isinstance(it, dict)]
         out.append(t)
+    return out
+
+
+def _slim_deals(deals):
+    return [{a: b for a, b in d.items() if a.lower() in DEAL_KEYS} for d in (deals or []) if isinstance(d, dict)]
+
+
+def deal_name(d):
+    return " ".join(str(g(d, "discountName", default="") or "").split()) or f"Deal {g(d, 'discountId', default='?')}"
+
+
+def schedule_rows(store, deals):
+    """[store, name, valid from, valid until, weekday mask (Mon=1 .. Sun=64), start, end, active, deleted, type, amount]"""
+    days = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    out = []
+    for d in deals or []:
+        if not isinstance(d, dict):
+            continue
+        w = g(d, "weeklyRecurrenceInfo", default=None) or {}
+        mask = sum(1 << i for i, day in enumerate(days) if g(w, "appliesOn" + day, default=False)) if w else 127
+        out.append([store, deal_name(d), str(g(d, "validFrom", default="") or "")[:10] or None,
+                    str(g(d, "validUntil", default="") or "")[:10] or None, mask or 127,
+                    (g(w, "startTime", default=None) or None) if w else None, (g(w, "endTime", default=None) or None) if w else None,
+                    1 if g(d, "isActive", default=True) else 0, 1 if g(d, "isDeleted", default=False) else 0,
+                    g(d, "discountType", default=None), num(g(d, "discountAmount", default=0))])
     return out
 
 
@@ -65,7 +93,7 @@ class MonthCache:
         self.box = None
         if folder and secret:
             from cryptography.fernet import Fernet
-            key = hashlib.sha256(("retail-dashboard-cache:" + secret).encode()).digest()
+            key = hashlib.sha256(("retail-dashboard-cache-v2:" + secret).encode()).digest()
             self.box = Fernet(base64.urlsafe_b64encode(key))
             os.makedirs(folder, exist_ok=True)
 
@@ -136,6 +164,8 @@ class Builder:
         self.um, self.uw, self.ud = {}, {}, {}
         self.sz, self.hn, self.umb, self.hu = {}, {}, {}, {}
         self._seen = set()
+        self.deals, self.sched = [], []
+        self.dl, self.dlo, self.dlb, self.dlc = {}, {}, {}, {}
 
     def _ix(self, lst, value):
         key = (id(lst), value)
@@ -177,6 +207,7 @@ class Builder:
             ch = CH.get(channel(tx), 0)
             hr = when.hour
             combos, cat_net, net_total, units = set(), {}, 0.0, 0.0
+            deal_rows = {}   # deal index -> [item net, discount, units, {brand}, {category}]
             for it in g(tx, "items", default=[]) or []:
                 qty = num(g(it, "quantity"))
                 gross = num(g(it, "totalPrice"))
@@ -193,6 +224,20 @@ class Builder:
                 row[3] += round(cost * 100)
                 row[4] += round(disc * 100)
                 combos.add(k)
+                if not ret:
+                    for dd in g(it, "discounts", default=[]) or []:
+                        if not isinstance(dd, dict):
+                            continue
+                        di = self._ix(self.deals, deal_name(dd))
+                        r = deal_rows.setdefault(di, [0.0, 0.0, 0.0, {}, {}])
+                        if not r[3].get(("i", id(it))):          # an item counts once per deal
+                            r[3][("i", id(it))] = 1
+                            r[0] += gross - disc
+                            r[2] += qty
+                            bi = self.combos["b"][k]
+                            r[3][bi] = r[3].get(bi, 0.0) + gross - disc
+                            r[4][ci] = r[4].get(ci, 0.0) + gross - disc
+                        r[1] += abs(num(g(dd, "amount", default=0)))
                 cat_net[ci] = cat_net.get(ci, 0.0) + gross - disc
                 net_total += gross - disc
                 units += qty
@@ -214,6 +259,27 @@ class Builder:
                 row = table.setdefault(key, [0, 0])
                 row[0] += step
                 row[1] += round(net_total * 100)
+            if deal_rows and not ret:
+                m = when.date().year * 12 + when.date().month - 1
+                row = self.dlo.setdefault((d, s, ch), [0, 0])
+                row[0] += 1
+                row[1] += round(net_total * 100)
+                for di, (dn, dx, dq, brands, cats) in deal_rows.items():
+                    row = self.dl.setdefault((d, s, ch, di), [0, 0, 0, 0, 0])
+                    row[0] += 1                       # orders using the deal
+                    row[1] += round(dn * 100)         # net revenue of the items it applied to
+                    row[2] += round(dx * 100)         # discount given
+                    row[3] += round(dq * 100)         # units
+                    row[4] += round(net_total * 100)  # whole-order net of those orders
+                    for bi, v in brands.items():
+                        if isinstance(bi, int):
+                            r2 = self.dlb.setdefault((m, s, ch, di, bi), [0, 0])
+                            r2[0] += round(v * 100)
+                            r2[1] += 1
+                    for ci2, v in cats.items():
+                        r2 = self.dlc.setdefault((m, s, ch, di, ci2), [0, 0])
+                        r2[0] += round(v * 100)
+                        r2[1] += 1
             cid = g(tx, "customerId")
             band = 0 if net_total <= 30.005 else 1 if net_total <= 45.005 else 2
             if not ret:
@@ -261,7 +327,12 @@ class Builder:
                 "sz": cols(self.sz, (("d", "s", "ch", "b"), ("o", "n"))),
                 "hn": cols(self.hn, (("d", "s", "ch", "h"), ("o", "n", "q"))),
                 "hu": cols({k: len(v) for k, v in self.hu.items()}, (("d", "s", "ch", "h"), ("u",))),
-                "umb": cols({k: len(v) for k, v in self.umb.items()}, (("m", "s", "ch", "b"), ("u",)))}
+                "umb": cols({k: len(v) for k, v in self.umb.items()}, (("m", "s", "ch", "b"), ("u",))),
+                "deals": self.deals, "dsched": self.sched,
+                "dl": cols(self.dl, (("d", "s", "ch", "i"), ("o", "n", "x", "q", "on"))),
+                "dlo": cols(self.dlo, (("d", "s", "ch"), ("o", "n"))),
+                "dlb": cols(self.dlb, (("m", "s", "ch", "i", "b"), ("n", "o"))),
+                "dlc": cols(self.dlc, (("m", "s", "ch", "i", "c"), ("n", "o")))}
 
 
 def pack(payload):
@@ -314,6 +385,10 @@ def cmd(live=False, since=None, full=False):
             tz = ZoneInfo(config.get("RETAIL_TIMEZONE", "America/Phoenix"))
         try:
             products = client.products()
+            try:
+                b.sched += schedule_rows(b._ix(b.stores, label), client.discounts())
+            except Exception as exc:   # e.g. a key without access to the deal list: deals still come from sales
+                print(f"{code}: deal list unavailable ({getattr(exc, 'status', None) or type(exc).__name__})")
             start = dt.datetime(base.year, base.month, base.day, tzinfo=tz).astimezone(dt.timezone.utc)
             end = dt.datetime.now(dt.timezone.utc)
             n0 = len(b.t)

@@ -88,6 +88,10 @@ class Dutchie:
     def products(self):
         return self._get("/reporting/products") or []
 
+    def discounts(self):
+        """Every deal set up in Dutchie (deleted ones too): name, valid dates, weekdays and hours."""
+        return self._get("/reporting/discounts", includeDeleted="true") or []
+
     def inventory(self):
         return self._get("/reporting/inventory") or []
 
