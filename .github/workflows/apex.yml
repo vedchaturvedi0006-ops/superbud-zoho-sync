@@ -1,8 +1,10 @@
 name: New Jersey Apex Trading to Zoho
 
-# Manual run: test (nothing written) or full import. The regular every-10-minute
-# New Jersey pass runs inside "Superbud to Zoho sync" once it is switched on.
+# Runs twice a day (about 6 AM and 6 PM New Jersey time) and picks up every Apex change since the
+# last run. Manual run: test (nothing written) or full import from a date.
 on:
+  schedule:
+    - cron: "7 11,23 * * *"      # 11:07 and 23:07 UTC = 6:07 AM / 6:07 PM New Jersey (EST), 4:37 PM / 4:37 AM IST
   workflow_dispatch:
     inputs:
       live:
@@ -38,7 +40,7 @@ jobs:
           ZOHO_CLIENT_SECRET: ${{ secrets.ZOHO_CLIENT_SECRET }}
           ZOHO_REFRESH_TOKEN: ${{ secrets.ZOHO_REFRESH_TOKEN }}
           APEX_API_TOKEN: ${{ secrets.APEX_API_TOKEN }}
-          LIVE: ${{ inputs.live && 'true' || 'false' }}
+          LIVE: ${{ github.event_name == 'schedule' && (vars.LIVE || 'false') || (inputs.live && 'true' || 'false') }}
           FROM_DATE: ${{ inputs.from_date }}
           QUIET_OUTPUT: "true"
         run: python -m sbsync apex "--from=$FROM_DATE"
