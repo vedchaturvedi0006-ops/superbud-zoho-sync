@@ -1225,7 +1225,7 @@ const dzBadge = (t, cls) => t ? '<span class="dz-badge ' + (cls || "") + '">' + 
 const dzDepth = dp => '<span class="dz-dp ' + (dp >= 0.5 ? "hi" : dp >= 0.3 ? "mid" : "lo") + '">' + pct(dp) + "</span>";
 
 function pageDeals() {
-  if (!D.dl) { $("#main").innerHTML = '<div class="status">Deals appear after the next data refresh (it runs every 15 minutes; the first run with deal history takes about 15 minutes longer).</div>'; return; }
+  if (!D.dl) { $("#main").innerHTML = '<div class="status">Deals appear after the next data refresh (it runs every 12 hours; the first run with deal history takes about 15 minutes longer).</div>'; return; }
   const R = dealData(), T = R.deals; DZ = R;
   let orders = 0, net = 0, dOrd = 0, dNet = 0, disc = 0; const shareS = [], discS = [];
   R.list.forEach(d => { const t = R.tot(d), y = R.days.get(d); orders += t.orders; net += t.net; if (y) { dOrd += y.o; dNet += y.n; disc += y.x; }
@@ -1541,7 +1541,7 @@ function refreshBar() {
   const opt = { dateStyle:"medium", timeStyle:"short" };
   let tz = ""; try { tz = new Intl.DateTimeFormat(undefined, { timeZoneName:"short" }).formatToParts(new Date(D.built)).find(p => p.type === "timeZoneName").value; } catch (e) {}
   $("#refreshbar").innerHTML = "<span>Data last refreshed: <b>" + new Date(D.built).toLocaleString(undefined, opt) + " " + tz + "</b></span>" +
-    "<span>Sales complete through <b>" + (D.lastFull >= 0 ? dayDate(D.lastFull).toISOString().slice(0, 10) : "–") + "</b></span><span>Includes today's sales so far · refreshes every 15 minutes</span>";
+    "<span>Sales complete through <b>" + (D.lastFull >= 0 ? dayDate(D.lastFull).toISOString().slice(0, 10) : "–") + "</b></span><span>Includes today's sales so far · refreshes every 12 hours</span>";
 }
 function refresh() {
   if (!D) return;

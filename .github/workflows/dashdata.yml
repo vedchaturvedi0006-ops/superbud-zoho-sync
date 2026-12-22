@@ -2,9 +2,10 @@ name: Retail Analytics dashboard data
 
 on:
   schedule:
-    - cron: "*/15 * * * *" # every 15 minutes: downloads this month + last month, older months from cache
-    - cron: "17 11 * * *"  # daily, 4:17 AM Arizona time: full reload of all history (refreshes the cache)
-  workflow_dispatch: # also started by cron-job.org (GitHub can delay scheduled runs)
+    # Twice a day, 12 hours apart. This is the only timer: do not also start it from cron-job.org.
+    - cron: "17 23 * * *"  # 4:17 PM Arizona / 4:47 AM IST: this month + last month, older months from cache
+    - cron: "17 11 * * *"  # 4:17 AM Arizona / 4:47 PM IST: full reload of all history (refreshes the cache)
+  workflow_dispatch: # "Run workflow" button for an extra refresh
     inputs:
       from_date:
         description: "First sales day to include (YYYY-MM-DD)"

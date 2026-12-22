@@ -2,7 +2,8 @@ name: Dutchie sales to Zoho
 
 on:
   schedule:
-    - cron: "23 */6 * * *"      # every 6 hours (backup; cron-job.org also starts it every 6 hours)
+    # Twice a day, 12 hours apart. This is the only timer: do not also start it from cron-job.org.
+    - cron: "47 11,23 * * *"    # 4:47 AM and 4:47 PM Arizona / 5:17 PM and 5:17 AM IST
   workflow_dispatch:
     inputs:
       backfill:

@@ -8,7 +8,7 @@ updates every chart at once - like the Power BI report.
 Dataset: pre-summarised tables (see Builder), JSON -> gzip -> base64 -> 32,000-character text fields.
 Nothing is ever deleted: records are reused by Chunk_Seq, unused ones are blanked.
 
-Month cache (for the 15-minute refresh): finished months - everything before last month - are kept
+Month cache (for the regular refresh): finished months - everything before last month - are kept
 in DASH_CACHE_DIR, trimmed to the fields the Builder reads and encrypted with a key derived from
 ZOHO_CLIENT_SECRET (the repository is public; its Actions cache must not hold readable sales).
 A normal run downloads only this month and last month and replays the rest from the cache, so the
