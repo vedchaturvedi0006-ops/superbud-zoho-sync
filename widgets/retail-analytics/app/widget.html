@@ -95,6 +95,117 @@
   .mpill { display:inline-block; color:#fff; border-radius:10px; padding:1px 9px; font-weight:600; font-size:11px; }
   b.int, .int { font-weight:800; } tr.l0 td:first-child { font-weight:500; } tr.l0 td:first-child b.int { font-weight:800; }
   .bandbar { display:flex; height:14px; border-radius:4px; overflow:hidden; margin:6px 0 8px; }
+  /* ---------- Deals page ---------- */
+  .dz { --r:14px; }
+  .dz .dz-card { border-radius:var(--r); border-color:#e4e9e5; box-shadow:0 1px 2px rgba(22,53,45,.04), 0 6px 20px rgba(22,53,45,.05); padding:16px 18px; }
+  .dz .dz-card h2 { font-size:15px; font-weight:650; letter-spacing:-.01em; }
+  .dz-sub { font-weight:400; color:var(--mute); font-size:11.5px; margin-left:6px; }
+  .dz-hero { background:radial-gradient(1200px 300px at 90% -40%, #2c6b58 0%, transparent 60%), linear-gradient(135deg, #10291f 0%, #16352d 55%, #1d4a3c 100%); color:#fff; border-radius:18px; padding:20px 22px 18px; margin-bottom:14px; box-shadow:0 10px 30px rgba(16,41,31,.25); }
+  .dz-top { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:16px; }
+  .dz-eyebrow { font-size:11px; text-transform:uppercase; letter-spacing:.14em; color:#d4b04c; font-weight:700; }
+  .dz-hero h1 { margin:2px 0 4px; font-size:24px; font-weight:700; letter-spacing:-.02em; }
+  .dz-hero p { margin:0; color:#b9d2c9; font-size:12.5px; }
+  .dz-jump { display:flex; gap:6px; flex-wrap:wrap; }
+  .dz-jump button { background:rgba(255,255,255,.08); color:#e6f0ec; border:1px solid rgba(255,255,255,.16); border-radius:999px; padding:6px 12px; font:inherit; font-size:12px; cursor:pointer; transition:background .15s, transform .15s; }
+  .dz-jump button:hover { background:rgba(212,176,76,.25); border-color:#d4b04c; transform:translateY(-1px); }
+  .dz-kpis { margin:0; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); }
+  .dz-hero .kpi { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); border-radius:12px; padding:12px 14px; color:#fff; backdrop-filter:blur(4px); position:relative; overflow:hidden; }
+  .dz-hero .kpi span { color:#a9c6bb; }
+  .dz-hero .kpi b { font-size:24px; letter-spacing:-.02em; }
+  .dz-hero .kpi small { color:#cfe0da; }
+  .dz-hero .kpi small em { font-style:normal; font-weight:700; margin-left:4px; }
+  .dz-hero .kpi small em.up { color:#8fe0b4 !important; } .dz-hero .kpi small em.down { color:#ffb4a2 !important; }
+  .dz-hero .spark { display:block; width:100%; height:28px; margin-top:6px; opacity:.95; }
+  .dz-insights { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:10px; margin-bottom:14px; }
+  .dz-ins { display:flex; gap:11px; align-items:flex-start; text-align:left; background:#fff; border:1px solid #e4e9e5; border-radius:12px; padding:11px 13px; cursor:pointer; font:inherit; color:var(--ink); transition:transform .15s, box-shadow .15s, border-color .15s; }
+  .dz-ins:hover { transform:translateY(-2px); box-shadow:0 8px 22px rgba(22,53,45,.12); border-color:#1f6f5c; }
+  .dz-ins > i { flex:none; width:30px; height:30px; border-radius:9px; color:#fff; display:grid; place-items:center; font-style:normal; font-weight:800; font-size:14px; }
+  .dz-ins small { display:block; color:var(--mute); font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:2px; }
+  .dz-ins b { font-weight:650; }
+  .dz-seg button { padding:4px 10px; }
+  .dz-cal { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:18px; }
+  .dz-mh { font-weight:700; font-size:12.5px; margin-bottom:6px; }
+  .dz-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
+  .dz-grid > b { font-size:10px; color:var(--mute); text-align:center; font-weight:600; }
+  .dz-c { min-width:0; overflow:hidden; aspect-ratio:1/0.82; border-radius:6px; padding:3px 4px; font-size:10px; cursor:pointer; display:flex; flex-direction:column; justify-content:space-between; transition:transform .12s, box-shadow .12s; }
+  .dz-c:hover { transform:scale(1.12); box-shadow:0 4px 12px rgba(0,0,0,.2); position:relative; z-index:2; }
+  .dz-c span { font-weight:700; } .dz-c em { font-style:normal; font-size:8.5px; text-align:right; opacity:.9; white-space:nowrap; overflow:hidden; }
+  .dz-c.off { background:#fafbfa; color:#c3cbc7; cursor:default; } .dz-c.off:hover { transform:none; box-shadow:none; }
+  .dz-key { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:11px; color:var(--mute); flex-wrap:wrap; }
+  .dz-key > i { width:140px; height:8px; border-radius:4px; display:inline-block; }
+  .dz-key small { flex-basis:100%; }
+  .dz-wk { width:100%; height:auto; display:block; }
+  .dz-wklist { margin-top:6px; padding-top:10px; border-top:1px solid var(--line); }
+  .dz-wklist h3, .dz-body h4 { font-size:12.5px; margin:0 0 8px; }
+  .dz-bl { display:grid; grid-template-columns:minmax(0,1.6fr) 1fr auto; gap:10px; align-items:center; padding:5px 6px; border-radius:8px; font-size:12px; }
+  .dz-bl.dz-click:hover { background:#f1f6f3; }
+  .dz-bl span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dz-bl > i { height:8px; background:#eef1ee; border-radius:4px; overflow:hidden; } .dz-bl > i b { display:block; height:100%; background:#1f6f5c; border-radius:4px; }
+  .dz-bl em { font-style:normal; font-weight:650; min-width:46px; text-align:right; }
+  .dz-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; vertical-align:0; flex:none; }
+  .dz-stack { display:flex; height:16px; border-radius:8px; overflow:hidden; gap:2px; background:#fff; }
+  .dz-stack i { display:block; height:100%; }
+  .dz-stackkey { font-size:10.5px; color:var(--mute); margin:4px 0 10px; }
+  table.dz-tt td, table.dz-tt th { padding:7px 8px; }
+  table.dz-tt td small { color:var(--mute); }
+  tr.dz-click, .dz-click { cursor:pointer; }
+  tr.dz-click:hover td { background:#f1f6f3; }
+  tr.sel td { background:#fbf6e6; }
+  .dz-tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .dz-tools input { flex:0 1 260px; padding:8px 12px 8px 30px; border:1px solid #cfd6d2; border-radius:999px; font:inherit; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b7772' stroke-width='2.5'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 10px center no-repeat; }
+  .dz-tools input:focus { outline:none; border-color:#1f6f5c; box-shadow:0 0 0 3px rgba(31,111,92,.15); }
+  .dz-chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .dz-chips button { background:#f3f6f4; border:1px solid #e1e7e3; border-radius:999px; padding:5px 11px; font:inherit; font-size:12px; cursor:pointer; display:flex; align-items:center; transition:all .15s; }
+  .dz-chips button:hover { border-color:#1f6f5c; }
+  .dz-chips button.on { background:#16352d; color:#fff; border-color:#16352d; }
+  .dz-count { margin-left:auto; color:var(--mute); font-size:12px; }
+  table.dz-table th { background:#f6f8f6; }
+  table.dz-table th.dz-sort { cursor:pointer; user-select:none; } table.dz-table th.dz-sort:hover { color:#1f6f5c; } table.dz-table th.on { color:#1f6f5c; }
+  table.dz-table td { padding:8px; }
+  .dz-rk { color:var(--mute); width:28px; }
+  table.dz-table th:nth-child(2), table.dz-table td.dz-dn { text-align:left; }
+  .dz-dn span { display:inline-block; max-width:330px; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; font-weight:550; }
+  .dz-ib { position:relative; min-width:110px; height:20px; border-radius:5px; background:#f1f4f2; overflow:hidden; text-align:right; }
+  .dz-ib i { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg,#cfe6dd,#9fcdbb); border-radius:5px; }
+  .dz-ib span { position:relative; padding:0 6px; line-height:20px; font-weight:650; }
+  .dz-badge { display:inline-block; font-size:10px; font-weight:650; padding:2px 7px; border-radius:999px; background:#eef2ef; color:#44524c; margin-left:6px; white-space:nowrap; }
+  .dz-badge.on { background:#e3f3ea; color:#1f7a4c; } .dz-badge.off { background:#f6e7e3; color:#b5523b; } .dz-badge.rk { background:#fbf1d6; color:#7a5d10; }
+  .dz-badge.k0 { background:#efe9f7; color:#5d438a; } .dz-badge.k1 { background:#e6eef7; color:#2c5683; } .dz-badge.k2 { background:#e3f1ec; color:#1f6f5c; } .dz-badge.k3 { background:#fbf1d6; color:#7a5d10; }
+  .dz-dp { display:inline-block; min-width:52px; text-align:center; padding:2px 7px; border-radius:999px; font-weight:650; font-size:11px; }
+  .dz-dp.lo { background:#e3f1ec; color:#1f6f5c; } .dz-dp.mid { background:#fbf1d6; color:#7a5d10; } .dz-dp.hi { background:#f6e1db; color:#a2442d; }
+  .dz-st { color:var(--mute); font-size:11.5px; }
+  .dz-more { text-align:center; margin-top:10px; }
+  .dz-more button { background:#fff; border:1px solid #cfd6d2; border-radius:999px; padding:7px 16px; font:inherit; cursor:pointer; font-weight:600; color:#1f6f5c; }
+  .dz-more button:hover { border-color:#1f6f5c; background:#f1f6f3; }
+  #dzMapBody circle { transition:fill-opacity .12s; } #dzMapBody circle:hover { fill-opacity:1; stroke:#16352d; }
+  #dzDrawer { position:fixed; inset:0; z-index:60; pointer-events:none; }
+  #dzDrawer .dz-shade { position:absolute; inset:0; background:rgba(13,30,24,.35); opacity:0; transition:opacity .25s; }
+  #dzDrawer aside { position:absolute; top:0; right:0; bottom:0; width:min(560px, 96vw); background:#fff; box-shadow:-12px 0 40px rgba(0,0,0,.18); transform:translateX(102%); transition:transform .28s cubic-bezier(.2,.8,.2,1); overflow-y:auto; padding:22px 24px 30px; }
+  #dzDrawer.open { pointer-events:auto; } #dzDrawer.open .dz-shade { opacity:1; } #dzDrawer.open aside { transform:none; }
+  .dz-x { position:sticky; top:0; float:right; width:34px; height:34px; border-radius:50%; border:0; background:#eef2ef; font-size:20px; cursor:pointer; color:#16352d; z-index:2; }
+  .dz-x:hover { background:#16352d; color:#fff; }
+  .dz-dh h3 { font-size:19px; margin:8px 0 8px; letter-spacing:-.01em; line-height:1.25; padding-right:40px; }
+  .dz-badges .dz-badge { margin:0 6px 0 0; }
+  .dz-stores { display:flex; gap:6px; flex-wrap:wrap; }
+  .dz-stores span { border:1px solid; border-radius:999px; padding:2px 9px; font-size:11px; }
+  .dz-stores i { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; }
+  .dz-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:16px 0 6px; }
+  .dz-stat { background:#f6f8f6; border-radius:10px; padding:9px 11px; }
+  .dz-stat small { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--mute); }
+  .dz-stat b { display:block; font-size:18px; margin:2px 0; letter-spacing:-.01em; }
+  .dz-stat em { font-style:normal; font-size:11px; color:var(--mute); }
+  .dz-body h4 { margin-top:18px; } .dz-body h4 small { font-weight:400; color:var(--mute); }
+  .dz-mini { width:100%; height:120px; display:block; } .dz-mini rect:hover { opacity:.75; }
+  .dz-axis { display:flex; justify-content:space-between; font-size:10px; color:var(--mute); }
+  .dz-two { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .dz-two .dz-bl { grid-template-columns:minmax(0,1.2fr) .8fr auto; }
+  .dz-tags { display:flex; flex-wrap:wrap; gap:6px; } .dz-tags span { background:#f3f6f4; border:1px solid #e1e7e3; border-radius:8px; padding:3px 8px; font-size:11.5px; }
+  .dz-nav { display:flex; justify-content:space-between; padding-right:44px; margin-bottom:6px; }
+  .dz-nav button, .dz-foot button { background:#fff; border:1px solid #cfd6d2; border-radius:999px; padding:5px 12px; font:inherit; font-size:12px; cursor:pointer; }
+  .dz-nav button:hover, .dz-foot button:hover { border-color:#1f6f5c; color:#1f6f5c; }
+  .dz-foot { margin-top:18px; }
+  @media (max-width:700px) { .dz-stats { grid-template-columns:1fr 1fr; } .dz-two { grid-template-columns:1fr; } }
+  @media print { #dzDrawer, .dz-jump, .dz-tools, .dz-more, .dz-insights { display:none !important; } .dz-hero { box-shadow:none; } }
   @media print {
     @page { size:landscape; margin:10mm; }
     body { background:#fff; }
@@ -1045,7 +1156,28 @@ function pageAZWeekly() {
 // ---------------------------------------------------------------- deals page
 // Deals customers used come from the sales themselves (exact). "Scheduled" deals come from each store's
 // current deal setup in Dutchie (start / end dates, weekdays, hours), so a deal edited later shows its new schedule.
-let dealSel = null, dealSort = "o";
+let dealSel = -1, dealSort = "o", dealKindF = -1, dealQ = "", dealAll = false, calMetric = "base", dzWd = -1, DZ = null;
+const DKINDS = [["Birthday & loyalty", "#7a5ea8"], ["Bundle / mix & match", "#3b6ea5"], ["% off", "#1f6f5c"], ["$ price / $ off", "#c8a12b"], ["Other", "#9aa5a0"]];
+function dealKind(n) { n = String(n);
+  if (/birthday|loyal|reward|points|first[- ]time|veteran|senior|industry|employee/i.test(n)) return 0;
+  if (/bogo|\bb\dg\d\b|buy\s*\d|mix\s*&?\s*match|\d+\s*(for|\/)\s*\$|bundle/i.test(n)) return 1;
+  if (/\d+\s*%/.test(n)) return 2;
+  if (/\$\s*\d/.test(n)) return 3;
+  return 4; }
+const DAYRX = "(mon|tue|wed|thu|fri|sat|sun)[a-z]*";
+const cap3 = s => s[0].toUpperCase() + s.slice(1, 3).toLowerCase();
+function dealWhen(n) { n = String(n);
+  if (/daily deal/i.test(n)) return "Daily";
+  const m = n.match(new RegExp(DAYRX + "\\s*[-–]\\s*" + DAYRX, "i")); if (m) return cap3(m[1]) + "–" + cap3(m[2]);
+  if (/weekend/i.test(n)) return "Weekend";
+  if (/\d{1,2}\/\d{1,2}(\/\d{2,4})?\s*[-–]\s*\d{1,2}\/\d{1,2}/.test(n)) return "Set dates";
+  return ""; }
+const shortStore = s => String(D.stores[s]).split(" - ").pop();
+const hexMix = (a, b, t) => { const p = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), A = p(a), B = p(b);
+  return "rgb(" + A.map((v, i) => Math.round(v + (B[i] - v) * Math.max(0, Math.min(1, t)))).join(",") + ")"; };
+const signPct = v => v == null || !isFinite(v) ? "–" : (v > 0 ? "+" : "") + pct(v);
+const updown = v => v == null ? "" : v > 0.005 ? "up" : v < -0.005 ? "down" : "";
+
 function dealSchedOn(d) {          // deals set up to run on day d at the selected stores
   if (!D.dsched) return [];
   const iso = D.iso[d], bit = 1 << D.wd[d], seen = new Map();
@@ -1060,95 +1192,297 @@ function dealSchedOn(d) {          // deals set up to run on day d at the select
 }
 function dealData() {
   const C = ctx(), X = D.dl, O = D.dlo;
-  const deals = new Map(), days = new Map();   // deal index -> stats ; day -> { o, n, byDeal: Map }
-  const dget = i => { let r = deals.get(i); if (!r) deals.set(i, r = { i, o:0, n:0, x:0, q:0, on:0, days:new Set(), stores:new Set() }); return r; };
+  const deals = new Map(), days = new Map();
+  const dget = i => { let r = deals.get(i); if (!r) deals.set(i, r = { i, o:0, n:0, x:0, q:0, on:0, days:new Set(), stores:new Set(), byDay:new Map() }); return r; };
   const yget = d => { let r = days.get(d); if (!r) days.set(d, r = { o:0, n:0, x:0, byDeal:new Map() }); return r; };
   for (let k = 0; k < X.d.length; k++) {
     const d = X.d[k], s = X.s[k]; if (!C.rowOk(d, s, X.ch[k])) continue;
     const r = dget(X.i[k]); r.o += X.o[k]; r.n += X.n[k] / 100; r.x += X.x[k] / 100; r.q += X.q[k] / 100; r.on += X.on[k] / 100;
-    r.days.add(d); r.stores.add(s);
+    r.days.add(d); r.stores.add(s); r.byDay.set(d, (r.byDay.get(d) || 0) + X.o[k]);
     const y = yget(d); y.x += X.x[k] / 100; y.byDeal.set(X.i[k], (y.byDeal.get(X.i[k]) || 0) + X.o[k]);
   }
   for (let k = 0; k < O.d.length; k++) { const d = O.d[k]; if (!C.rowOk(d, O.s[k], O.ch[k])) continue; const y = yget(d); y.o += O.o[k]; y.n += O.n[k] / 100; }
-  // every day's total sales (and 4 weeks before the range, for the same-weekday baseline)
   const all = aggregate(d => d, { range:[Math.max(0, C.fromI - 28), C.toI] });
   const tot = d => all.get(d) || newB();
   const base = d => { const v = [7, 14, 21, 28].map(w => d - w).filter(x => x >= 0 && (all.has(x))).map(tot);
     return v.length ? { net:v.reduce((a, b) => a + b.net, 0) / v.length, orders:v.reduce((a, b) => a + b.orders, 0) / v.length } : null; };
   const list = []; for (let d = C.fromI; d <= C.toI; d++) if (C.dayOk(d)) list.push(d);
-  // lift per deal: average orders per day on the days it was used vs the days in range when it was not
   deals.forEach(r => {
     let on = 0, onN = 0, off = 0, offN = 0;
-    list.forEach(d => { if (r.days.has(d)) { on += tot(d).orders; onN++; } else { off += tot(d).orders; offN++; } });
-    r.lift = onN && offN && off ? (on / onN) / (off / offN) - 1 : null;
+    list.forEach(d => { const o = tot(d).orders; if (!o || d > D.lastFull) return; if (r.days.has(d)) { on += o; onN++; } else { off += o; offN++; } });   // skip closed days and today's partial day
+    r.lift = onN && offN && off ? (on / onN) / (off / offN) - 1 : null; r.onN = onN; r.offN = offN;
+    r.name = D.deals[r.i]; r.k = dealKind(r.name); r.when = dealWhen(r.name); r.dp = r.n + r.x ? r.x / (r.n + r.x) : 0;
   });
   return { C, deals:[...deals.values()], days, list, tot, base };
 }
+const DZSORT = { o:["Orders", r => r.o], n:["Revenue on deal items", r => r.n], x:["Discount given", r => r.x], dp:["Discount %", r => r.dp],
+  aov:["Avg order", r => r.o ? r.on / r.o : 0], days:["Days used", r => r.days.size], lift:["Orders vs days without it", r => r.lift == null ? -1e9 : r.lift] };
+const dzSpark = (vals, col) => { if (vals.length < 2) return ""; const mx = Math.max(...vals), mn = Math.min(...vals), W = 140, H = 30;
+  const p = vals.map((v, i) => (i * W / (vals.length - 1)).toFixed(1) + "," + (H - 3 - (mx > mn ? (v - mn) / (mx - mn) : 0.5) * (H - 6)).toFixed(1)).join(" ");
+  return '<svg class="spark" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none"><polyline fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" points="' + p + '"/></svg>'; };
+const dzKindDot = k => '<i class="dz-dot" style="background:' + DKINDS[k][1] + '"></i>';
+const dzBadge = (t, cls) => t ? '<span class="dz-badge ' + (cls || "") + '">' + esc(t) + "</span>" : "";
+const dzDepth = dp => '<span class="dz-dp ' + (dp >= 0.5 ? "hi" : dp >= 0.3 ? "mid" : "lo") + '">' + pct(dp) + "</span>";
+
 function pageDeals() {
   if (!D.dl) { $("#main").innerHTML = '<div class="status">Deals appear after the next data refresh (it runs every 15 minutes; the first run with deal history takes about 15 minutes longer).</div>'; return; }
-  const R = dealData(), T = R.deals;
-  let orders = 0, net = 0, dOrd = 0, dNet = 0, disc = 0;
-  R.list.forEach(d => { const t = R.tot(d), y = R.days.get(d); orders += t.orders; net += t.net; if (y) { dOrd += y.o; dNet += y.n; disc += y.x; } });
+  const R = dealData(), T = R.deals; DZ = R;
+  let orders = 0, net = 0, dOrd = 0, dNet = 0, disc = 0; const shareS = [], discS = [];
+  R.list.forEach(d => { const t = R.tot(d), y = R.days.get(d); orders += t.orders; net += t.net; if (y) { dOrd += y.o; dNet += y.n; disc += y.x; }
+    if (t.orders) { shareS.push((y ? y.o : 0) / t.orders); discS.push(y ? y.x : 0); } });
+  R.dOrd = dOrd;
+  R.sched = new Map(); if (D.dsched) R.list.forEach(d => R.sched.set(d, dealSchedOn(d)));
+  const usedNames = new Set(T.map(r => r.name)), setUp = new Set(); R.sched.forEach(v => v.forEach(([n]) => setUp.add(n)));
+  const neverUsed = [...setUp].filter(n => !usedNames.has(n)); R.neverUsed = neverUsed;
   const aosDeal = dOrd ? dNet / dOrd : 0, aosOther = orders - dOrd > 0 ? (net - dNet) / (orders - dOrd) : 0;
-  const tile = (t, v, sub) => '<div class="kpi"><span>' + t + "</span><b>" + v + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</div>";
-  let h = '<div class="kpis">' +
-    tile("Orders with a deal", num(dOrd), pct(orders ? dOrd / orders : 0) + " of " + num(orders) + " orders") +
-    tile("Discount given", money(disc), pct(net + disc ? disc / (net + disc) : 0) + " of sales before discounts") +
-    tile("Avg order · with a deal", money2(aosDeal), "without a deal " + money2(aosOther)) +
-    tile("Deals used", num(T.length), (D.dsched ? num(new Set(D.dsched.filter(r => !r[8] && S.stores.has(r[0])).map(r => r[1])).size) + " set up in Dutchie" : "")) + "</div>";
-  // 1. day by day
-  h += '<div class="card"><h2>Net revenue by day, with deal orders</h2><div class="chart" id="dl1"></div><div class="note">Dark part of each bar = the share of that day’s revenue from orders that used at least one deal. The day-by-day table below lists each day’s deals.</div></div>';
-  // 2. deal performance
-  const sorters = { o:["Orders", r => r.o], n:["Revenue on deal items", r => r.n], x:["Discount given", r => r.x], lift:["Orders vs days without it", r => r.lift == null ? -1e9 : r.lift] };
-  T.sort((a, b) => sorters[dealSort][1](b) - sorters[dealSort][1](a));
-  h += '<div class="card"><h2>How each deal did<span class="seg" style="float:right">Sort by <select id="dlSort">' +
-    Object.entries(sorters).map(([k, v]) => '<option value="' + k + '"' + (k === dealSort ? " selected" : "") + ">" + v[0] + "</option>").join("") + "</select></span></h2>" +
-    '<div class="tablewrap"><table><thead><tr><th>Deal</th><th>Days used</th><th>Orders</th><th>Revenue on deal items</th><th>Discount given</th><th>Discount %</th><th>Avg order (deal orders)</th><th>Orders per day vs days without it</th><th>Stores</th></tr></thead><tbody>' +
-    T.map(r => '<tr class="dlrow" data-i="' + r.i + '" style="cursor:pointer"><td>' + esc(D.deals[r.i]) + "</td><td>" + num(r.days.size) + "</td><td>" + num(r.o) + "</td><td>" + money(r.n) + "</td><td>" + money(r.x) +
-      "</td><td>" + pct(r.n + r.x ? r.x / (r.n + r.x) : 0) + "</td><td>" + (r.o ? money2(r.on / r.o) : "–") + '</td><td class="' + (r.lift > 0.005 ? "up" : r.lift < -0.005 ? "down" : "") + '">' +
-      (r.lift == null ? "–" : (r.lift > 0 ? "+" : "") + pct(r.lift)) + "</td><td>" + [...r.stores].map(s => esc(D.stores[s])).join(", ") + "</td></tr>").join("") +
-    '</tbody></table></div><div class="note">Revenue on deal items = net sales of the items the deal applied to. "Orders per day vs days without it" compares the selected stores\' average orders on days the deal was used with the days in the range when it was not; weekday habits and other deals running at the same time also affect it, so compare deals that ran on the same weekday. "–" = it ran every day in the range. Click a deal to see its brands and categories below.</div></div>';
-  // 3. top deals
-  h += '<div class="grid2"><div class="card"><h2>Top 10 deals by orders</h2><div class="chart" id="dl2"></div></div><div class="card"><h2>Top 10 deals by revenue on deal items</h2><div class="chart" id="dl3"></div></div></div>';
-  // 4. what customers bought with a deal
-  if (dealSel == null || !T.some(r => r.i === dealSel)) dealSel = T.length ? T[0].i : null;
-  h += '<div class="card"><h2>What customers bought with a deal<span class="seg" style="float:right">Deal <select id="dlSel"><option value="-1"' + (dealSel === -1 ? " selected" : "") + ">All deals</option>" +
-    T.map(r => '<option value="' + r.i + '"' + (r.i === dealSel ? " selected" : "") + ">" + esc(D.deals[r.i]) + "</option>").join("") + '</select></span></h2>' +
+  const tile = (t, v, sub, sp) => '<div class="kpi"><span>' + t + "</span><b>" + v + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + (sp || "") + "</div>";
+  const C = R.C, nSet = D.dsched ? new Set(D.dsched.filter(r => !r[8] && S.stores.has(r[0])).map(r => r[1])).size : 0;
+  const jump = [["dzDaily", "Daily"], ["dzCal", "Calendar"], ["dzWk", "Weekdays"], ["dzBoard", "Leaderboard"], ["dzMap", "Discount map"], ["dzMix", "Brands"], ["dzDays", "Day by day"]];
+  let h = '<div class="dz"><section class="dz-hero"><div class="dz-top"><div><div class="dz-eyebrow">Dutchie deals</div><h1>Deal performance</h1><p>' +
+    D.iso[C.fromI] + " → " + D.iso[C.toI] + " · " + num(R.list.length) + " days · " + [...S.stores].map(shortStore).join(", ") + '</p></div><div class="dz-jump">' +
+    jump.map(([id, t]) => '<button data-jump="' + id + '">' + t + "</button>").join("") + "</div></div>" +
+    '<div class="kpis dz-kpis">' +
+    tile("Orders with a deal", num(dOrd), pct(orders ? dOrd / orders : 0) + " of " + num(orders) + " orders", dzSpark(shareS, "#d4b04c")) +
+    tile("Discount given", kfmt(disc), pct(net + disc ? disc / (net + disc) : 0) + " of sales before discounts", dzSpark(discS, "#7fd1b9")) +
+    tile("Avg discount per deal order", money2(dOrd ? disc / dOrd : 0), "net " + money2(aosDeal) + " paid per deal order") +
+    tile("Avg order · with a deal", money2(aosDeal), "without a deal " + money2(aosOther) + ' <em class="' + updown(aosOther ? aosDeal / aosOther - 1 : null) + '">' + signPct(aosOther ? aosDeal / aosOther - 1 : null) + "</em>") +
+    tile("Deals used", num(T.length), D.dsched ? num(nSet) + " set up in Dutchie" + (neverUsed.length ? " · " + num(neverUsed.length) + " scheduled, never used" : "") : "") + "</div></section>";
+  // insights
+  const by = f => T.length ? T.reduce((a, b) => f(b) > f(a) ? b : a) : null;
+  const top = by(r => r.o), spend = by(r => r.x), lifts = T.filter(r => r.lift != null && r.onN >= 5 && r.offN >= 5 && r.o >= 50), lift = lifts.length ? lifts.reduce((a, b) => b.lift > a.lift ? b : a) : null;
+  let best = null, worst = null; R.list.forEach(d => { const b = R.base(d), t = R.tot(d); if (!b || !b.net || !t.orders || d > D.lastFull) return; const c = t.net / b.net - 1;
+    if (!best || c > best.c) best = { d, c }; if (!worst || c < worst.c) worst = { d, c }; });
+  const deep = T.filter(r => r.dp >= 0.6), deepO = deep.reduce((a, r) => a + r.o, 0);
+  const ins = (icon, col, label, text, attr) => '<button class="dz-ins" ' + attr + '><i style="background:' + col + '">' + icon + "</i><span><small>" + label + "</small>" + text + "</span></button>";
+  h += '<div class="dz-insights">' +
+    (top ? ins("★", "#1f6f5c", "Most used deal", "<b>" + esc(top.name) + "</b> " + num(top.o) + " orders · " + pct(dOrd ? top.o / dOrd : 0) + " of deal orders", 'data-deal="' + top.i + '"') : "") +
+    (spend ? ins("$", "#b5523b", "Biggest discount spend", "<b>" + esc(spend.name) + "</b> " + money(spend.x) + " given away", 'data-deal="' + spend.i + '"') : "") +
+    (lift ? ins("▲", "#3b6ea5", "Strongest pull on its days", "<b>" + esc(lift.name) + "</b> " + signPct(lift.lift) + " orders/day vs days without it", 'data-deal="' + lift.i + '"') : "") +
+    (best ? ins("↗", "#c8a12b", "Best day vs usual", "<b>" + D.iso[best.d] + " " + WEEKDAYS[D.wd[best.d]].slice(0, 3) + "</b> " + signPct(best.c) + " revenue vs same weekday", 'data-day="' + best.d + '"') : "") +
+    (worst ? ins("↘", "#7a5ea8", "Weakest day vs usual", "<b>" + D.iso[worst.d] + " " + WEEKDAYS[D.wd[worst.d]].slice(0, 3) + "</b> " + signPct(worst.c) + " revenue vs same weekday", 'data-day="' + worst.d + '"') : "") +
+    ins("%", "#16352d", "Deep discounts (60%+ off)", "<b>" + num(deep.length) + " deals</b> · " + num(deepO) + " orders (" + pct(dOrd ? deepO / dOrd : 0) + ")", 'data-sort="dp"') + "</div>";
+  // daily chart + calendar
+  h += '<div class="card dz-card" id="dzDaily"><h2>Net revenue by day, with deal orders</h2><div class="chart" id="dl1"></div><div class="note">Dark part of each bar = the share of that day’s revenue from orders that used at least one deal. Click a day in the calendar or the day-by-day table for its deals.</div></div>';
+  h += '<div class="card dz-card" id="dzCal"><h2>Deal calendar<span class="seg dz-seg" style="float:right">' +
+    [["base", "Revenue vs usual"], ["share", "Deal share"], ["disc", "Discount $"], ["deals", "Deals used"]].map(([k, t]) => '<button data-cal="' + k + '" class="' + (calMetric === k ? "on" : "") + '">' + t + "</button>").join("") +
+    '</span></h2><div id="dzCalBody"></div></div>';
+  h += '<div class="grid2"><div class="card dz-card" id="dzWk"><h2>Weekday pattern <small class="dz-sub">click a day for its top deals</small></h2><div id="dzWkBody"></div></div>' +
+    '<div class="card dz-card" id="dzTypes"><h2>Deal types <small class="dz-sub">click a type to filter</small></h2><div id="dzTypesBody"></div></div></div>';
+  // leaderboard
+  h += '<div class="card dz-card" id="dzBoard"><h2>Deal leaderboard</h2><div class="dz-tools"><input type="search" id="dzQ" placeholder="Search deals…" value="' + esc(dealQ) + '">' +
+    '<div class="dz-chips"><button data-kind="-1" class="' + (dealKindF < 0 ? "on" : "") + '">All types</button>' + DKINDS.map(([t, c], k) => '<button data-kind="' + k + '" class="' + (dealKindF === k ? "on" : "") + '">' + dzKindDot(k) + t + "</button>").join("") + "</div>" +
+    '<span class="dz-count" id="dzCount"></span></div><div class="tablewrap"><table class="noexp dz-table"><thead><tr><th>#</th><th>Deal</th>' +
+    [["o", "Orders"], ["n", "Revenue on deal items"], ["x", "Discount"], ["dp", "Discount %"], ["aov", "Avg order"], ["days", "Days"], ["lift", "Orders/day vs without"]].map(([k, t]) => '<th data-s="' + k + '" class="dz-sort' + (dealSort === k ? " on" : "") + '">' + t + (dealSort === k ? " ▾" : "") + "</th>").join("") +
+    '<th>Stores</th></tr></thead><tbody id="dzRows"></tbody></table></div><div class="dz-more" id="dzMore"></div>' +
+    '<div class="note">Click a column to sort, a row for the deal’s full story. Revenue on deal items = net sales of the items the deal applied to. "Orders/day vs without" compares average orders on days the deal was used with days in the range when it was not, leaving out closed days and today (weekday habits and other deals also affect it). Types are read from the deal name.</div></div>';
+  h += '<div class="card dz-card" id="dzMap"><h2>Discount map <small class="dz-sub">how deep each deal discounts vs how many orders it brings · bubble size = revenue on deal items · top 250 deals</small></h2><div class="chart" id="dzMapBody"></div></div>';
+  h += '<div class="grid2"><div class="card dz-card"><h2>Top 10 deals by orders</h2><div class="chart" id="dl2"></div></div><div class="card dz-card"><h2>Top 10 deals by revenue on deal items</h2><div class="chart" id="dl3"></div></div></div>';
+  h += '<div class="card dz-card" id="dzMix"><h2>What customers bought with a deal<span class="seg" style="float:right">Deal <select id="dlSel"><option value="-1"' + (dealSel === -1 ? " selected" : "") + ">All deals</option>" +
+    [...T].sort((a, b) => b.o - a.o).map(r => '<option value="' + r.i + '"' + (r.i === dealSel ? " selected" : "") + ">" + esc(r.name) + "</option>").join("") + '</select></span></h2>' +
     '<div class="grid2"><div><h2 style="font-size:12px">Brands (revenue on deal items)</h2><div class="chart" id="dl4"></div></div><div><h2 style="font-size:12px">Categories (revenue on deal items)</h2><div class="chart" id="dl5"></div></div></div>' +
     '<div class="note">By month: months that overlap the date range are counted in full. Store and order type filters apply.</div></div>';
-  // 5. day table
-  h += '<div class="card"><h2>Day by day</h2><div class="tablewrap"><table><thead><tr><th>Date</th><th>Net revenue</th><th>vs same weekday (4 wk avg)</th><th>Orders</th><th>Orders with a deal</th><th>Discount</th><th>Deals used (orders)</th><th>Set up to run, not used</th></tr></thead><tbody>' +
+  h += '<div class="card dz-card" id="dzDays"><h2>Day by day</h2><div class="tablewrap"><table><thead><tr><th>Date</th><th>Net revenue</th><th>vs same weekday (4 wk avg)</th><th>Orders</th><th>Orders with a deal</th><th>Discount</th><th>Deals used (orders)</th><th>Set up to run, not used</th></tr></thead><tbody>' +
     [...R.list].reverse().map(d => { const t = R.tot(d), y = R.days.get(d) || { o:0, x:0, byDeal:new Map() }, b = R.base(d);
-      const used = [...y.byDeal.entries()].sort((a, b2) => b2[1] - a[1]);
-      const usedNames = new Set(used.map(([i]) => D.deals[i]));
-      const unused = dealSchedOn(d).filter(([n]) => !usedNames.has(n));
-      const ch = b && b.net ? t.net / b.net - 1 : null;
-      return "<tr><td>" + D.iso[d] + " " + WEEKDAYS[D.wd[d]].slice(0, 3) + "</td><td>" + money(t.net) + '</td><td class="' + (ch > 0.005 ? "up" : ch < -0.005 ? "down" : "") + '">' + (ch == null ? "–" : (ch > 0 ? "+" : "") + pct(ch)) +
+      const used = [...y.byDeal.entries()].sort((a, b2) => b2[1] - a[1]), un = new Set(used.map(([i]) => D.deals[i]));
+      const unused = (R.sched.get(d) || []).filter(([n]) => !un.has(n)), ch = b && b.net ? t.net / b.net - 1 : null;
+      return '<tr data-day="' + d + '" class="dz-click"><td>' + D.iso[d] + " " + WEEKDAYS[D.wd[d]].slice(0, 3) + "</td><td>" + money(t.net) + '</td><td class="' + updown(ch) + '">' + signPct(ch) +
         "</td><td>" + num(t.orders) + "</td><td>" + num(y.o) + " (" + pct(t.orders ? y.o / t.orders : 0) + ")</td><td>" + money(y.x) + '</td><td style="text-align:left;white-space:normal;min-width:260px">' +
-        (used.map(([i, o]) => esc(D.deals[i]) + " (" + num(o) + ")").join(", ") || "–") + '</td><td style="text-align:left;white-space:normal;min-width:160px">' + (D.dsched ? (unused.map(([n]) => esc(n)).join(", ") || "–") : "n/a") + "</td></tr>"; }).join("") +
+        (used.slice(0, 8).map(([i, o]) => esc(D.deals[i]) + " (" + num(o) + ")").join(", ") + (used.length > 8 ? " … +" + (used.length - 8) + " more" : "") || "–") + '</td><td style="text-align:left;white-space:normal;min-width:160px">' +
+        (D.dsched ? (unused.map(([n]) => esc(n)).join(", ") || "–") : "n/a") + "</td></tr>"; }).join("") +
     "</tbody></table></div><div class=\"note\">" + (D.dsched ? "\"Set up to run\" uses each deal's current schedule in Dutchie (dates, weekdays); a deal edited later shows its new schedule. " : "The deal schedule list is not available for these Dutchie keys; only deals used on sales are shown. ") +
-    "Store, order type, date and weekday filters apply; product filters change revenue and orders but not the deal columns.</div></div>";
+    "Store, order type, date and weekday filters apply; product filters change revenue and orders but not the deal columns. Click a row to open that day.</div></div></div>";
   $("#main").innerHTML = h;
-  // charts
-  const cats = R.list.map(d => { const t = R.tot(d), y = R.days.get(d) || { o:0, n:0, byDeal:new Map() }, x = dayDate(d);
-    const share = t.orders ? Math.min(1, y.o / t.orders) : 0;
+  EXPORT.push({ name:"Deal leaderboard", rows:[["Deal", "Type", "Days used", "Orders", "Revenue on deal items", "Discount given", "Discount %", "Avg order (deal orders)", "Orders/day vs days without it", "Stores"]]
+    .concat([...T].sort((a, b) => b.o - a.o).map(r => [r.name, DKINDS[r.k][0], r.days.size, r.o, +r.n.toFixed(2), +r.x.toFixed(2), +(r.dp * 100).toFixed(1), r.o ? +(r.on / r.o).toFixed(2) : "",
+      r.lift == null ? "" : +(r.lift * 100).toFixed(1), [...r.stores].map(s => D.stores[s]).join(", ")])) });
+  const cats = R.list.map(d => { const t = R.tot(d), y = R.days.get(d) || { o:0 }, x = dayDate(d), share = t.orders ? Math.min(1, y.o / t.orders) : 0;
     return { label:x.getUTCDate() + " " + MON[x.getUTCMonth()], sub:WEEKDAYS[D.wd[d]].slice(0, 3), full:D.iso[d], values:{ deal:t.net * share, other:t.net * (1 - share) } }; });
   stacked($("#dl1"), cats, ["deal", "other"], kfmt, { dense:true, h:240, names:{ deal:"Orders with a deal (share of revenue)", other:"Other orders" }, colors:{ deal:"#16352d", other:"#7fb3a3" }, first:"Date", yTitle:"Net revenue" });
-  const top = (f) => [...T].sort((a, b) => f(b) - f(a)).slice(0, 10).map(r => ({ label:D.deals[r.i], value:f(r) }));
-  hbars($("#dl2"), top(r => r.o), v => num(v));
-  hbars($("#dl3"), top(r => r.n), money);
-  const mon = new Set(R.list.map(d => D.month[d]));
-  const mix = (X, key, names) => { const m = new Map();
-    for (let k = 0; k < X.m.length; k++) { if (!mon.has(X.m[k]) || !S.stores.has(X.s[k]) || !S.ch.has(X.ch[k])) continue; if (dealSel !== -1 && X.i[k] !== dealSel) continue;
-      m.set(X[key][k], (m.get(X[key][k]) || 0) + X.n[k] / 100); }
-    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => ({ label:names[k], value:v })); };
-  hbars($("#dl4"), mix(D.dlb, "b", D.brands), money);
-  hbars($("#dl5"), mix(D.dlc, "c", D.cats), money);
+  dzCalendar(); dzWeekdays(); dzTypes(); dzBoard(); dzScatter();
+  const top10 = f => [...T].sort((a, b) => f(b) - f(a)).slice(0, 10).map(r => ({ label:r.name, value:f(r) }));
+  hbars($("#dl2"), top10(r => r.o), v => num(v));
+  hbars($("#dl3"), top10(r => r.n), money);
+  dzMixCharts();
+  const root = $(".dz");
+  root.onclick = dzClick;
+  $("#dzQ").oninput = e => { dealQ = e.target.value; dealAll = false; dzBoard(); };
+  $("#dlSel").onchange = e => { dealSel = +e.target.value; dzMixCharts(); };
+}
+function dzMixFor(X, key, names, sel, n) {
+  const mon = new Set(DZ.list.map(d => D.month[d])), m = new Map();
+  for (let k = 0; k < X.m.length; k++) { if (!mon.has(X.m[k]) || !S.stores.has(X.s[k]) || !S.ch.has(X.ch[k])) continue; if (sel !== -1 && X.i[k] !== sel) continue;
+    m.set(X[key][k], (m.get(X[key][k]) || 0) + X.n[k] / 100); }
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n || 12).map(([k, v]) => ({ label:names[k], value:v }));
+}
+function dzMixCharts() {
+  hbars($("#dl4"), dzMixFor(D.dlb, "b", D.brands, dealSel), money);
+  hbars($("#dl5"), dzMixFor(D.dlc, "c", D.cats, dealSel), money);
   ["#dl4", "#dl5"].forEach(id => { const k = $(id + " .legend span"); if (k) k.innerHTML = k.innerHTML.replace(/[^>]*$/, "Revenue on deal items"); });
-  $("#dlSort").onchange = e => { dealSort = e.target.value; refresh(); };
-  $("#dlSel").onchange = e => { dealSel = +e.target.value; const y = scrollY0(); refresh(); window.scrollTo(0, y); };
-  document.querySelectorAll(".dlrow").forEach(tr => tr.onclick = () => { dealSel = +tr.dataset.i; const y = scrollY0(); refresh(); window.scrollTo(0, y);
-    const c = $("#dlSel"); if (c) c.closest(".card").scrollIntoView({ behavior:"smooth", block:"start" }); });
+}
+function dzClick(e) {
+  const t = e.target.closest("[data-deal],[data-day],[data-jump],[data-kind],[data-s],[data-cal],[data-wd],[data-sort],[data-more]"); if (!t) return;
+  if (t.dataset.jump) { const el = document.getElementById(t.dataset.jump); if (el) el.scrollIntoView({ behavior:"smooth", block:"start" }); return; }
+  if (t.dataset.deal != null) return dzDeal(+t.dataset.deal);
+  if (t.dataset.day != null) return dzDay(+t.dataset.day);
+  if (t.dataset.kind != null) { dealKindF = +t.dataset.kind; dealAll = false;
+    document.querySelectorAll(".dz-chips button").forEach(b => b.classList.toggle("on", +b.dataset.kind === dealKindF)); dzBoard(); dzScatter(); dzTypes();
+    if (t.closest("#dzTypes")) $("#dzBoard").scrollIntoView({ behavior:"smooth", block:"start" }); return; }
+  if (t.dataset.s || t.dataset.sort) { dealSort = t.dataset.s || t.dataset.sort;
+    document.querySelectorAll(".dz-sort").forEach(th => { const on = th.dataset.s === dealSort; th.classList.toggle("on", on); th.textContent = th.textContent.replace(/ ▾$/, "") + (on ? " ▾" : ""); });
+    dzBoard(); if (t.dataset.sort) $("#dzBoard").scrollIntoView({ behavior:"smooth", block:"start" }); return; }
+  if (t.dataset.cal) { calMetric = t.dataset.cal; document.querySelectorAll("[data-cal]").forEach(b => b.classList.toggle("on", b.dataset.cal === calMetric)); dzCalendar(); return; }
+  if (t.dataset.wd != null) { dzWd = dzWd === +t.dataset.wd ? -1 : +t.dataset.wd; dzWeekdays(); return; }
+  if (t.dataset.more) { dealAll = !dealAll; dzBoard(); }
+}
+function dzBoard() {
+  const q = dealQ.trim().toLowerCase(), f = DZSORT[dealSort][1];
+  const rows = DZ.deals.filter(r => (dealKindF < 0 || r.k === dealKindF) && (!q || r.name.toLowerCase().includes(q))).sort((a, b) => f(b) - f(a));
+  const mx = Math.max(1, ...rows.map(r => r.o)), show = dealAll ? rows : rows.slice(0, 25);
+  $("#dzRows").innerHTML = show.map((r, j) => '<tr data-deal="' + r.i + '" class="dz-click"><td class="dz-rk">' + (j + 1) + '</td><td class="dz-dn">' + dzKindDot(r.k) + '<span title="' + esc(r.name) + '">' + esc(r.name) + "</span>" + dzBadge(r.when) +
+    '</td><td><div class="dz-ib"><i style="width:' + (r.o / mx * 100).toFixed(1) + '%"></i><span>' + num(r.o) + "</span></div></td><td>" + money(r.n) + "</td><td>" + money(r.x) + "</td><td>" + dzDepth(r.dp) +
+    "</td><td>" + (r.o ? money2(r.on / r.o) : "–") + "</td><td>" + num(r.days.size) + '</td><td class="' + updown(r.lift) + '">' + (r.lift == null ? "–" : (r.lift > 0 ? "▲ " : r.lift < 0 ? "▼ " : "") + signPct(r.lift)) +
+    '</td><td class="dz-st">' + [...r.stores].map(shortStore).join(", ") + "</td></tr>").join("") || '<tr><td colspan="10" style="text-align:center;padding:24px;color:#6b7772">No deals match.</td></tr>';
+  $("#dzCount").textContent = num(rows.length) + " deal" + (rows.length === 1 ? "" : "s");
+  $("#dzMore").innerHTML = rows.length > 25 ? '<button data-more="1">' + (dealAll ? "Show top 25" : "Show all " + num(rows.length) + " deals") + "</button>" : "";
+}
+function dzCalendar() {
+  const R = DZ, el = $("#dzCalBody"), inList = new Set(R.list), months = [];
+  R.list.forEach(d => { const x = dayDate(d), key = x.getUTCFullYear() * 12 + x.getUTCMonth(); if (!months.length || months[months.length - 1].key !== key) months.push({ key, d }); });
+  const val = d => { const t = R.tot(d), y = R.days.get(d) || { o:0, x:0, byDeal:new Map() }, b = R.base(d);
+    return calMetric === "base" ? (b && b.net ? t.net / b.net - 1 : null) : calMetric === "share" ? (t.orders ? y.o / t.orders : null) : calMetric === "disc" ? y.x : y.byDeal.size; };
+  const vs = R.list.filter(d => d <= D.lastFull).map(val).filter(v => v != null && isFinite(v)), lo = Math.min(...vs), hi = Math.max(...vs);
+  const colOf = v => { if (v == null || !isFinite(v)) return ["#f3f5f3", "#9aa5a0", 0];
+    if (calMetric === "base") { const t = Math.max(-1, Math.min(1, v / 0.25)); return [t >= 0 ? hexMix("#eef1ee", "#1f6f5c", t) : hexMix("#eef1ee", "#b5523b", -t), Math.abs(t) > 0.55 ? "#fff" : "#1d2a26", t]; }
+    const t = hi > lo ? (v - lo) / (hi - lo) : 0.5; return [hexMix("#eef4f1", "#16352d", t), t > 0.55 ? "#fff" : "#1d2a26", t]; };
+  const fmtV = v => v == null || !isFinite(v) ? "" : calMetric === "base" ? signPct(v) : calMetric === "share" ? pct(v) : calMetric === "disc" ? kfmt(v) : num(v);
+  let h = '<div class="dz-cal">';
+  months.forEach(({ key }) => {
+    const yr = Math.floor(key / 12), mo = key % 12, first = Date.UTC(yr, mo, 1), nDays = new Date(Date.UTC(yr, mo + 1, 0)).getUTCDate(), lead = (new Date(first).getUTCDay() + 6) % 7;
+    const d0 = Math.round((first - D.base0.getTime()) / 864e5);
+    h += '<div class="dz-month"><div class="dz-mh">' + MON[mo] + " " + yr + '</div><div class="dz-grid">' + ["M", "T", "W", "T", "F", "S", "S"].map(w => '<b>' + w + "</b>").join("") + "<i></i>".repeat(lead);
+    for (let k = 0; k < nDays; k++) { const d = d0 + k;
+      if (!inList.has(d)) { h += '<div class="dz-c off">' + (k + 1) + "</div>"; continue; }
+      const part = d > D.lastFull, v = part ? null : val(d), [bg, fg] = colOf(v), t = R.tot(d), y = R.days.get(d) || { o:0, x:0, byDeal:new Map() };
+      h += '<div class="dz-c" data-day="' + d + '" style="background:' + bg + ";color:" + fg + '" data-t="' + esc("<b>" + D.iso[d] + " " + WEEKDAYS[D.wd[d]] + "</b><br>Revenue " + money(t.net) + " · " + num(t.orders) + " orders<br>vs same weekday: " + signPct((R.base(d) && R.base(d).net) ? t.net / R.base(d).net - 1 : null) +
+        "<br>Deal share " + pct(t.orders ? y.o / t.orders : 0) + " · discount " + money(y.x) + "<br>" + num(y.byDeal.size) + " deals used") + '"><span>' + (k + 1) + "</span><em>" + (part ? "today" : fmtV(v)) + "</em></div>"; }
+    h += "</div></div>"; });
+  const keyTxt = calMetric === "base" ? ['<span>−25% or less</span><i style="background:linear-gradient(90deg,#b5523b,#eef1ee,#1f6f5c)"></i><span>+25% or more</span>', "Each day's net revenue vs the average of the same weekday over the 4 weeks before."]
+    : [ "<span>" + fmtV(lo) + '</span><i style="background:linear-gradient(90deg,#eef4f1,#16352d)"></i><span>' + fmtV(hi) + "</span>",
+      calMetric === "share" ? "Share of orders that used at least one deal." : calMetric === "disc" ? "Discount given that day." : "Number of different deals used that day."];
+  el.innerHTML = h + '</div><div class="dz-key">' + keyTxt[0] + '<small>' + keyTxt[1] + " Click a day for details.</small></div>";
+  hover(el);
+}
+function dzWeekdays() {
+  const R = DZ, el = $("#dzWkBody"), wk = Array.from({ length:7 }, () => ({ n:0, o:0, dO:0, x:0, c:0 }));
+  R.list.forEach(d => { const w = D.wd[d], t = R.tot(d), y = R.days.get(d); wk[w].n += t.net; wk[w].o += t.orders; wk[w].dO += y ? y.o : 0; wk[w].x += y ? y.x : 0; wk[w].c++; });
+  const avg = wk.map(w => w.c ? w.n / w.c : 0), mx = Math.max(1, ...avg), best = avg.indexOf(Math.max(...avg));
+  const W = 520, H = 210, pl = 8, pr = 8, pt = 22, pb = 46, bw = (W - pl - pr) / 7;
+  let s = '<svg viewBox="0 0 ' + W + " " + H + '" class="dz-wk">';
+  wk.forEach((w, i) => { if (!w.c) return; const bh = (H - pt - pb) * avg[i] / mx, x = pl + i * bw + bw * 0.16, bwid = bw * 0.68, y = H - pb - bh;
+    const col = dzWd === i ? "#d4b04c" : i === best ? "#1f6f5c" : "#7fb3a3";
+    s += '<g data-wd="' + i + '" class="dz-click"><rect x="' + (pl + i * bw) + '" y="0" width="' + bw + '" height="' + H + '" fill="transparent"/>' +
+      '<path d="M' + x + "," + (H - pb) + "V" + (y + 4) + "q0,-4 4,-4h" + (bwid - 8) + "q4,0 4,4V" + (H - pb) + 'z" fill="' + col + '" data-t="' + esc("<b>" + WEEKDAYS[i] + "</b> (" + w.c + " days)<br>Avg revenue " + money(avg[i]) + "<br>Avg orders " + num(w.o / w.c) + "<br>Deal share " + pct(w.o ? w.dO / w.o : 0) + "<br>Avg discount/day " + money(w.x / w.c)) + '"/>' +
+      '<text x="' + (x + bwid / 2) + '" y="' + (y - 6) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#1d2a26">' + kfmt(avg[i]) + "</text>" +
+      '<text x="' + (x + bwid / 2) + '" y="' + (H - pb + 15) + '" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1d2a26">' + WEEKDAYS[i].slice(0, 3) + "</text>" +
+      '<text x="' + (x + bwid / 2) + '" y="' + (H - pb + 29) + '" text-anchor="middle" font-size="9.5" fill="#6b7772">' + kfmt(w.x / w.c) + " off</text></g>"; });
+  s += "</svg>";
+  let list = "";
+  if (dzWd >= 0) { const m = []; R.deals.forEach(r => { let o = 0; r.byDay.forEach((v, d) => { if (D.wd[d] === dzWd) o += v; }); if (o) m.push([r, o]); });
+    m.sort((a, b) => b[1] - a[1]); const mo = m.length ? m[0][1] : 1;
+    list = '<div class="dz-wklist"><h3>Top deals on ' + WEEKDAYS[dzWd] + "s</h3>" + m.slice(0, 8).map(([r, o]) => '<div class="dz-bl dz-click" data-deal="' + r.i + '"><span>' + dzKindDot(r.k) + esc(r.name) + '</span><i><b style="width:' + (o / mo * 100).toFixed(1) + '%"></b></i><em>' + num(o) + "</em></div>").join("") + "</div>"; }
+  el.innerHTML = s + list + '<div class="note">Average net revenue per day; the small line is the average discount given per day. Green = best day.</div>';
+  hover(el);
+}
+function dzTypes() {
+  const el = $("#dzTypesBody"), a = DKINDS.map(() => ({ c:0, o:0, n:0, x:0 }));
+  DZ.deals.forEach(r => { const t = a[r.k]; t.c++; t.o += r.o; t.n += r.n; t.x += r.x; });
+  const tx = a.reduce((s, t) => s + t.x, 0) || 1, to = a.reduce((s, t) => s + t.o, 0) || 1;
+  let h = '<div class="dz-stack">' + a.map((t, k) => t.x ? '<i style="width:' + (t.x / tx * 100).toFixed(2) + "%;background:" + DKINDS[k][1] + '" data-t="' + esc("<b>" + DKINDS[k][0] + "</b><br>" + pct(t.x / tx) + " of discount given") + '"></i>' : "").join("") + "</div>" +
+    '<div class="dz-stackkey">Share of discount given</div><table class="dz-tt"><thead><tr><th>Type</th><th>Deals</th><th>Orders</th><th>Revenue on deal items</th><th>Discount</th><th>Avg depth</th></tr></thead><tbody>' +
+    a.map((t, k) => '<tr data-kind="' + k + '" class="dz-click' + (dealKindF === k ? " sel" : "") + '"><td>' + dzKindDot(k) + DKINDS[k][0] + "</td><td>" + num(t.c) + "</td><td>" + num(t.o) + " <small>" + pct(t.o / to) + "</small></td><td>" + money(t.n) + "</td><td>" + money(t.x) + "</td><td>" + dzDepth(t.n + t.x ? t.x / (t.n + t.x) : 0) + "</td></tr>").join("") +
+    "</tbody></table>";
+  el.innerHTML = h; hover(el);
+}
+function dzScatter() {
+  const el = $("#dzMapBody"), pts = DZ.deals.filter(r => r.o > 0 && (dealKindF < 0 || r.k === dealKindF)).sort((a, b) => b.o - a.o).slice(0, 250);
+  if (!pts.length) { el.innerHTML = '<div class="status">No deals.</div>'; return; }
+  const W = Math.max(640, el.clientWidth || 900), H = 360, pl = 58, pr = 18, pt = 14, pb = 40;
+  const lo = Math.log10(Math.max(1, Math.min(...pts.map(r => r.o)))), hi = Math.log10(Math.max(...pts.map(r => r.o))) + 0.05, mN = Math.max(1, ...pts.map(r => r.n));
+  const X = v => pl + v * (W - pl - pr), Y = o => pt + (H - pt - pb) * (1 - (Math.log10(Math.max(1, o)) - lo) / Math.max(0.1, hi - lo));
+  let s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '">';
+  for (let p = 0; p <= 10; p += 2) s += '<line x1="' + X(p / 10) + '" x2="' + X(p / 10) + '" y1="' + pt + '" y2="' + (H - pb) + '" stroke="#eef1ee"/><text x="' + X(p / 10) + '" y="' + (H - pb + 15) + '" text-anchor="middle" font-size="10" fill="#6b7772">' + p * 10 + "%</text>";
+  for (let e = Math.ceil(lo); e <= hi; e++) [1, 3].forEach(m => { const v = m * 10 ** e; if (Math.log10(v) > hi || Math.log10(v) < lo) return;
+    s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#eef1ee"/><text x="' + (pl - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="10" fill="#6b7772">' + num(v) + "</text>"; });
+  s += '<line x1="' + X(0.5) + '" x2="' + X(0.5) + '" y1="' + pt + '" y2="' + (H - pb) + '" stroke="#b5523b" stroke-dasharray="4 4" opacity=".6"/><text x="' + (X(0.5) + 5) + '" y="' + (pt + 10) + '" font-size="10" fill="#b5523b">half off or deeper →</text>';
+  s += '<text x="' + ((pl + W - pr) / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="#44524c">Discount depth (discount ÷ price before discount)</text>' + yAxisLabel("Orders (log scale)", H, { t:pt, b:pb });
+  [...pts].reverse().forEach(r => { const rad = 3.5 + 12 * Math.sqrt(r.n / mN);
+    s += '<circle class="dz-click" data-deal="' + r.i + '" cx="' + X(r.dp).toFixed(1) + '" cy="' + Y(r.o).toFixed(1) + '" r="' + rad.toFixed(1) + '" fill="' + DKINDS[r.k][1] + '" fill-opacity=".78" stroke="#fff" stroke-width="1.5" data-t="' +
+      esc("<b>" + esc(r.name) + "</b><br>" + num(r.o) + " orders · " + pct(r.dp) + " off<br>Revenue on deal items " + money(r.n) + "<br>Discount " + money(r.x)) + '"/>'; });
+  pts.slice(0, 6).forEach(r => { const nm = r.name.length > 30 ? r.name.slice(0, 29) + "…" : r.name, x = X(r.dp), right = x > W - 200;
+    s += '<text x="' + (x + (right ? -12 : 12)) + '" y="' + (Y(r.o) + 4) + '" text-anchor="' + (right ? "end" : "start") + '" font-size="10.5" font-weight="600" fill="#1d2a26" paint-order="stroke" stroke="#fff" stroke-width="3">' + esc(nm) + "</text>"; });
+  el.innerHTML = '<div class="legend">' + DKINDS.map(([t, c]) => '<span><i style="background:' + c + ';border-radius:50%"></i>' + t + "</span>").join("") + "</div>" + s + "</svg>";
+  hover(el);
+}
+// ---------- side drawer ----------
+function dzOpen(html) {
+  let w = $("#dzDrawer");
+  if (!w) { w = document.createElement("div"); w.id = "dzDrawer"; w.innerHTML = '<div class="dz-shade"></div><aside><button class="dz-x" aria-label="Close">×</button><div class="dz-body"></div></aside>';
+    document.body.appendChild(w); w.querySelector(".dz-shade").onclick = dzClose; w.querySelector(".dz-x").onclick = dzClose; w.querySelector(".dz-body").onclick = dzClick;
+    document.addEventListener("keydown", e => { if (e.key === "Escape") dzClose(); }); }
+  w.querySelector(".dz-body").innerHTML = html; w.classList.add("open"); w.querySelector("aside").scrollTop = 0; hover(w);
+}
+function dzClose() { const w = $("#dzDrawer"); if (w) w.classList.remove("open"); }
+function dzMiniBars(vals, labels, col, fmt, opt = {}) {
+  const W = 440, H = opt.h || 120, pb = opt.lab ? 18 : 4, n = vals.length, mx = Math.max(1e-9, ...vals), bw = W / Math.max(1, n);
+  let s = '<svg viewBox="0 0 ' + W + " " + H + '" class="dz-mini" preserveAspectRatio="none">';
+  vals.forEach((v, i) => { const bh = (H - pb - 14) * v / mx, x = i * bw + bw * 0.12;
+    if (opt.days) s += '<rect x="' + (i * bw).toFixed(1) + '" y="0" width="' + bw.toFixed(1) + '" height="' + H + '" fill="transparent" class="dz-click" data-day="' + opt.days[i] + '" data-t="' + esc("<b>" + labels[i] + "</b><br>" + fmt(v)) + '"/>';
+    s += '<rect pointer-events="' + (opt.days ? "none" : "auto") + '" x="' + x.toFixed(1) + '" y="' + (H - pb - bh).toFixed(1) + '" width="' + Math.max(1, bw * 0.76).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="' + Math.min(3, bw * 0.3).toFixed(1) + '" fill="' + col + '" data-t="' + esc("<b>" + labels[i] + "</b><br>" + fmt(v)) + '"/>';
+    if (opt.lab) s += '<text x="' + (i * bw + bw / 2) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="11" fill="#6b7772">' + labels[i].slice(0, 3) + "</text>";
+    if (opt.lab && v) s += '<text x="' + (i * bw + bw / 2) + '" y="' + (H - pb - bh - 3) + '" text-anchor="middle" font-size="10" font-weight="600" fill="#1d2a26">' + fmt(v) + "</text>"; });
+  return s + "</svg>";
+}
+const dzBarList = (items, fmt, col) => { const mx = Math.max(1e-9, ...items.map(x => x.value));
+  return items.map(x => '<div class="dz-bl"><span>' + esc(x.label) + '</span><i><b style="width:' + (x.value / mx * 100).toFixed(1) + "%;background:" + col + '"></b></i><em>' + fmt(x.value) + "</em></div>").join("") || '<div class="note">None</div>'; };
+const dzStat = (t, v, sub, cls) => '<div class="dz-stat"><small>' + t + '</small><b class="' + (cls || "") + '">' + v + "</b>" + (sub ? "<em>" + sub + "</em>" : "") + "</div>";
+function dzDeal(i) {
+  const R = DZ, r = R.deals.find(x => x.i === i); if (!r) return;
+  const rank = [...R.deals].sort((a, b) => b.o - a.o).indexOf(r) + 1;
+  const daysV = R.list.map(d => r.byDay.get(d) || 0), labs = R.list.map(d => D.iso[d] + " " + WEEKDAYS[D.wd[d]].slice(0, 3));
+  const wk = [0, 0, 0, 0, 0, 0, 0]; r.byDay.forEach((v, d) => wk[D.wd[d]] += v);
+  const sch = D.dsched ? D.dsched.filter(x => x[1] === r.name && S.stores.has(x[0])) : [];
+  const wdTxt = m => m === 127 ? "Every day" : WEEKDAYS.filter((w, k) => m & (1 << k)).map(w => w.slice(0, 3)).join(", ");
+  const tm = v => v ? String(v).slice(0, 5) : "";
+  let h = '<div class="dz-dh"><div class="dz-badges">' + dzBadge(DKINDS[r.k][0], "k" + r.k) + dzBadge(r.when) + dzBadge("#" + rank + " by orders", "rk") + "</div><h3>" + esc(r.name) + '</h3><div class="dz-stores">' +
+    [...r.stores].map(s => '<span style="border-color:' + D.storeColor[s] + '"><i style="background:' + D.storeColor[s] + '"></i>' + esc(D.stores[s]) + "</span>").join("") + "</div></div>" +
+    '<div class="dz-stats">' + dzStat("Orders", num(r.o), pct(R.dOrd ? r.o / R.dOrd : 0) + " of deal orders") + dzStat("Revenue on deal items", money(r.n), num(r.q) + " units") +
+    dzStat("Discount given", money(r.x), dzDepth(r.dp) + " off") + dzStat("Avg order (deal orders)", r.o ? money2(r.on / r.o) : "–", "discount/order " + money2(r.o ? r.x / r.o : 0)) +
+    dzStat("Days used", num(r.days.size), "of " + num(R.list.length) + " days in range") + dzStat("Orders/day vs days without it", r.lift == null ? "–" : signPct(r.lift), r.lift == null ? "ran every day" : "all orders at the selected stores", updown(r.lift)) + "</div>" +
+    '<h4>Orders by day <small>click a bar to open that day</small></h4>' + dzMiniBars(daysV, labs, "#1f6f5c", num, { days:R.list }) +
+    '<div class="dz-axis"><span>' + D.iso[R.list[0]] + "</span><span>" + D.iso[R.list[R.list.length - 1]] + "</span></div>" +
+    "<h4>Orders by weekday</h4>" + dzMiniBars(wk, WEEKDAYS, "#3b6ea5", num, { lab:true, h:130 }) +
+    '<div class="dz-two"><div><h4>Top brands</h4>' + dzBarList(dzMixFor(D.dlb, "b", D.brands, r.i, 6), kfmt, "#c8a12b") + "</div><div><h4>Top categories</h4>" + dzBarList(dzMixFor(D.dlc, "c", D.cats, r.i, 6), kfmt, "#7a5ea8") + "</div></div>" +
+    "<h4>Schedule in Dutchie</h4>" + (sch.length ? '<table class="dz-tt"><thead><tr><th>Store</th><th>Dates</th><th>Days</th><th>Hours</th><th>Status</th></tr></thead><tbody>' +
+      sch.map(x => "<tr><td>" + esc(shortStore(x[0])) + "</td><td>" + (x[2] || "…") + " → " + (x[3] || "no end") + "</td><td>" + wdTxt(x[4]) + "</td><td>" + (x[5] || x[6] ? tm(x[5]) + "–" + tm(x[6]) : "All day") + "</td><td>" +
+        (x[8] ? dzBadge("Deleted", "off") : x[7] ? dzBadge("Active", "on") : dzBadge("Off", "off")) + "</td></tr>").join("") + "</tbody></table>" : '<div class="note">' + (D.dsched ? "Not found in the current deal list (it may have been renamed)." : "Deal schedules are not available.") + "</div>") +
+    '<div class="dz-foot"><button data-pick="' + r.i + '">Show brands &amp; categories on the page</button></div>';
+  dzOpen(h);
+  const b = $("#dzDrawer [data-pick]"); if (b) b.onclick = () => { dealSel = r.i; const sel = $("#dlSel"); if (sel) sel.value = String(r.i); dzMixCharts(); dzClose(); $("#dzMix").scrollIntoView({ behavior:"smooth", block:"start" }); };
+}
+function dzDay(d) {
+  const R = DZ, pos = R.list.indexOf(d); if (pos < 0) return;
+  const t = R.tot(d), y = R.days.get(d) || { o:0, n:0, x:0, byDeal:new Map() }, b = R.base(d), ch = b && b.net ? t.net / b.net - 1 : null, cho = b && b.orders ? t.orders / b.orders - 1 : null;
+  const used = [...y.byDeal.entries()].sort((a, c) => c[1] - a[1]), un = new Set(used.map(([i]) => D.deals[i])), unused = (R.sched.get(d) || []).filter(([n]) => !un.has(n));
+  const mo = used.length ? used[0][1] : 1, prev = R.list[pos - 1], next = R.list[pos + 1];
+  let h = '<div class="dz-dh"><div class="dz-nav">' + (next != null ? '<button data-day="' + next + '">‹ Newer</button>' : "<span></span>") + (prev != null ? '<button data-day="' + prev + '">Older ›</button>' : "") + "</div>" +
+    '<div class="dz-badges">' + dzBadge(WEEKDAYS[D.wd[d]]) + "</div><h3>" + dayDate(d).toLocaleDateString(undefined, { timeZone:"UTC", weekday:"long", month:"long", day:"numeric", year:"numeric" }) + "</h3></div>" +
+    '<div class="dz-stats">' + dzStat("Net revenue", money(t.net), "vs same weekday " + signPct(ch), updown(ch)) + dzStat("Orders", num(t.orders), "vs same weekday " + signPct(cho), updown(cho)) +
+    dzStat("Orders with a deal", num(y.o), pct(t.orders ? y.o / t.orders : 0) + " of orders") + dzStat("Discount given", money(y.x), "avg " + money2(y.o ? y.x / y.o : 0) + " per deal order") +
+    dzStat("Avg order", money2(t.orders ? t.net / t.orders : 0), b ? "usual " + money2(b.orders ? b.net / b.orders : 0) : "") + dzStat("Deals used", num(used.length), D.dsched ? num(unused.length) + " set up, not used" : "") + "</div>" +
+    "<h4>Deals used <small>click one for its full story</small></h4>" + (used.map(([i, o]) => { const r = R.deals.find(x => x.i === i);
+      return '<div class="dz-bl dz-click" data-deal="' + i + '"><span>' + (r ? dzKindDot(r.k) : "") + esc(D.deals[i]) + '</span><i><b style="width:' + (o / mo * 100).toFixed(1) + '%"></b></i><em>' + num(o) + "</em></div>"; }).join("") || '<div class="note">No deals used.</div>') +
+    (D.dsched ? "<h4>Set up to run, not used</h4>" + (unused.length ? '<div class="dz-tags">' + unused.map(([n, st]) => '<span title="' + esc(st.join(", ")) + '">' + esc(n) + "</span>").join("") + "</div>" : '<div class="note">Every scheduled deal was used.</div>') : "");
+  dzOpen(h);
 }
 function pageMarketing() {
   $("#main").innerHTML = '<div class="card"><h2>Dutchie banner clicks · Earth\'s Healing' +
@@ -1258,7 +1592,7 @@ function collectSheets() {
     x.querySelector("b") ? cellValue(x.querySelector("b")) : "", x.querySelector("small") ? x.querySelector("small").innerText.replace(/\n/g, " · ") : ""]);
   if (k.length) sheets.push({ name:"Key figures", rows:[["Measure", "Value", "Note"]].concat(k) });
   EXPORT.forEach(e => sheets.push(e));
-  document.querySelectorAll("#main table").forEach(tb => {
+  document.querySelectorAll("#main table:not(.noexp)").forEach(tb => {
     const title = chartTitle(tb); const rows = [];
     tb.querySelectorAll("tr").forEach(tr => { const lvl = tr.classList.contains("l2") ? "      " : tr.classList.contains("l1") ? "   " : "";
       rows.push([...tr.children].map((c, i) => i === 0 ? lvl + c.innerText.replace(/[▸▾]/g, "").trim() : (c.tagName === "TH" ? c.innerText.trim() : cellValue(c)))); });
