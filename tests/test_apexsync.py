@@ -119,3 +119,30 @@ class ApexSyncTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class RejectingZoho(FakeZoho):
+    """Zoho that rejects a bad phone on dispensaries and an email that already exists on contacts."""
+    def create(self, module, recs):
+        out = []
+        for r in recs:
+            if module == "Accounts" and r.get("Phone") == "bad":
+                out.append({"status": "error", "code": "INVALID_DATA", "details": {"api_name": "Phone"}})
+            elif module == "Contacts":
+                out.append({"status": "error", "code": "DUPLICATE_DATA", "details": {"api_name": "Email", "duplicate_record": {"id": "C-OLD"}}})
+            else:
+                out.extend(FakeZoho.create(self, module, [r]))
+        return out
+
+
+class RejectionTests(unittest.TestCase):
+    def test_bad_phone_dropped_and_existing_contact_linked(self):
+        api = FakeApex()
+        base = api.all
+        api.all = lambda path, **kw: [dict(b, phone="bad") for b in base(path, **kw)] if path == "/buyers" else base(path, **kw)
+        z = RejectingZoho()
+        rep = ApexSync(z, api, live=True).run()
+        accs = list(z.db["Accounts"].values())
+        self.assertEqual(len(accs), 1)
+        self.assertNotIn("Phone", accs[0])
+        deal = list(z.db["Deals"].values())[0]
+        self.assertEqual(deal.get("Contact_Name"), {"id": "C-OLD"})
