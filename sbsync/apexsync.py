@@ -45,6 +45,7 @@ def _items(detail):
 NEW_FIELDS = {"Sales_Rep", "Sales_Rep_Email", "Apex_Updated_At"}   # added with the NJ changes; skipped until they exist in Zoho
 WATERMARK = "Apex_Updated_At"   # Apex's updated_at, kept on each synced record: the next run only asks Apex for newer changes
 OVERLAP = dt.timedelta(hours=1)
+OPTIONAL = {"Phone", "Mobile", "Fax", "Website", "Email", "Billing_Code", "License_number"}   # dropped if Zoho rejects their format
 EPOCH = "1970-01-01T00:00:00Z"
 
 
@@ -123,6 +124,24 @@ class ApexSync:
                     self.report.add(kind, what, label(rec))
                     if what == "created":
                         new[key] = (res.get("details") or {}).get("id")
+                elif what == "created" and res.get("code") == "DUPLICATE_DATA" and module == "Contacts":
+                    # the email already belongs to a Zoho contact: use that contact instead of failing
+                    dup = ((res.get("details") or {}).get("duplicate_record") or {}).get("id")
+                    if dup:
+                        self.report.add(kind, "linked existing", label(rec))
+                        new[key] = dup
+                    else:
+                        self.report.add(kind, "error", label(rec), code=safe_code(res))
+                elif what == "created" and res.get("code") == "INVALID_DATA" and \
+                        (res.get("details") or {}).get("api_name") in OPTIONAL and (res.get("details") or {}).get("api_name") in rec:
+                    # a malformed optional value (e.g. a phone number): drop it and create the record without it
+                    rec.pop(res["details"]["api_name"])
+                    r2 = call(module, [rec])[0]
+                    if r2.get("status") in ("success", "dry_run"):
+                        self.report.add(kind, what, label(rec))
+                        new[key] = (r2.get("details") or {}).get("id")
+                    else:
+                        self.report.add(kind, "error", label(rec), code=safe_code(r2))
                 elif res.get("code") == "DUPLICATE_DATA" and module == "Products" and what == "created":
                     rec["Product_Name"] = f"{rec['Product_Name'][:100]} ({rec.get('Product_Code') or 'ID ' + key})"
                     r2 = call(module, [rec])[0]
